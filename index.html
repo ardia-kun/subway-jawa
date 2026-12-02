@@ -40,28 +40,23 @@ textarea{min-height:64px;resize:vertical}.gr{display:grid;grid-template-columns:
 
 <div class="ov on" id="menu"><div class="card"><h1>LARI BASA JAWA</h1><p><b>Mlayu lan Sinau!</b></p>
 <p class="hint">Lari di atas rel, kumpulkan koin kepeng. Kalau menabrak, jawab soal Bahasa Jawa untuk bangkit lagi!</p>
-<div style="text-align:left"><input id="pN" maxlength="40" placeholder="Nama Lengkap Siswa" autocomplete="name"><input id="pK" maxlength="15" placeholder="Kelas / No. Absen (mis. VII-A / 12)"></div><div class="hint">Paket soal aktif: <b id="pkS">Umum</b></div>
-<button class="b g" id="bPlay">▶ Mulai Bermain</button><br><button class="b s" id="bEdit">📚 Kelola Bank Soal</button><button class="b s" id="bLb">🏆 Papan Peringkat</button>
-<p class="hint">⬅️➡️ / A D: pindah jalur · ⬆️ / W / Spasi: lompat · ⬇️ / S: gulung<br>Di HP: geser layar ke segala arah<br>Pos Soal 📍 muncul tiap ±400 m · Naiki tangga untuk lari di atap kereta · Ambil 🧲 👟 ⚡ 🚀<br>Skor tertinggi: <b id="bestS">0</b><br>Versi 12</p></div></div>
+<div style="text-align:left"><input id="pN" maxlength="40" placeholder="Nama Lengkap Siswa" autocomplete="name"><input id="pK" maxlength="15" placeholder="Kelas / No. Absen (mis. VII-A / 12)"></div><div class="hint">Paket soal: <select id="pkSel" style="width:auto"><option>Semua</option></select></div>
+<button class="b g" id="bPlay">▶ Mulai Bermain</button><br><button class="b s" id="bLb">🏆 Papan Peringkat</button>
+<p class="hint">⬅️➡️ / A D: pindah jalur · ⬆️ / W / Spasi: lompat · ⬇️ / S: gulung<br>Di HP: geser layar ke segala arah<br>Pos Soal 📍 muncul tiap ±400 m · Naiki tangga untuk lari di atap kereta · Ambil 🧲 👟 ⚡ 🚀<br>Skor tertinggi: <b id="bestS">0</b><br>Versi 14</p></div></div>
 
 <div class="ov" id="quiz"><div class="card"><h2>💥 Tabrakan! Jawab untuk bangkit</h2><div id="tbar"><i></i></div><div class="hint" id="qch"></div><div id="qtext"></div><div id="opts"></div></div></div>
 
 <div class="ov" id="over"><div class="card"><h1>GAME OVER</h1><p style="font-size:1.2em">⭐ Skor: <b id="oS"></b><br>🪙 Koin: <b id="oC"></b><br>✅ Soal benar: <b id="oQ"></b><br>📏 Jarak: <b id="oD"></b> m<br>🏆 Terbaik: <b id="oB"></b></p><button class="b g" id="bAgain">Main Lagi</button><button class="b s" id="bLb2">🏆 Papan Peringkat</button><button class="b s" id="bMenu">Menu</button></div></div>
-
-<div class="ov" id="editor"><div class="card wide"><h2>📚 Kelola Bank Soal <small id="cnt"></small></h2><input id="pkIn" maxlength="40" placeholder="Nama paket soal (mis. Umum / Unggah-ungguh)">
-<div><button class="b s" id="eNew">＋ Soal Baru</button><button class="b s" id="eExp">Ekspor JSON</button><button class="b s" id="eImp">Impor File</button><button class="b s" id="eRes">Reset Bawaan</button><input type="file" id="file" accept=".json,application/json" hidden></div>
-<div id="list"></div>
-<div id="form" hidden><textarea id="fq" placeholder="Tulis pertanyaan..."></textarea><div class="gr"><input class="fo" placeholder="Pilihan A"><input class="fo" placeholder="Pilihan B"><input class="fo" placeholder="Pilihan C"><input class="fo" placeholder="Pilihan D"></div>
-<select id="fa"><option value="0">Kunci jawaban: A</option><option value="1">Kunci jawaban: B</option><option value="2">Kunci jawaban: C</option><option value="3">Kunci jawaban: D</option></select>
-<button class="b g s" id="eSave">Simpan Soal</button><button class="b s" id="eCancel">Batal</button></div>
-<div id="ioBox" hidden><textarea id="io" placeholder="Tempel JSON di sini"></textarea><button class="b s" id="eApply">Tambahkan dari teks</button></div>
-<div style="text-align:center"><button class="b" id="eClose">Selesai</button></div></div></div>
 
 <div class="ov" id="lb"><div class="card wide"><h2>🏆 Papan Peringkat <small id="lbSt"></small></h2><div class="gr"><select id="fPk"></select><select id="fKl"></select></div><div id="lbT"></div><div style="text-align:center"><button class="b s" id="lbCsv">⬇ Export Rekap CSV</button><button class="b" id="lbX">Tutup</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>
 'use strict';
+/* ===== BANK SOAL =====
+   Soal dibaca dari file soal.csv di repository yang sama (kolom: Paket, Pertanyaan, A, B, C, D, Kunci).
+   Untuk mengganti soal cukup edit soal.csv di GitHub. */
+const SOAL_URL="soal.csv";
 /* ===== KONFIGURASI FIREBASE (isi oleh pemilik game) =====
    1) console.firebase.google.com -> Buat project -> Build -> Realtime Database -> Create database.
    2) Project settings -> Your apps -> Web (</>) -> salin nilai config ke bawah ini (apiKey, databaseURL, projectId, dst).
@@ -71,20 +66,6 @@ addEventListener('error',e=>{const d=document.createElement('div');d.style.cssTe
 const firebaseConfig={apiKey:"AIzaSyAXNn8kk4R8q0-mVYvD1mpdnciwYaWmlt8",authDomain:"my-project-1748141576105.firebaseapp.com",databaseURL:"https://my-project-1748141576105-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"my-project-1748141576105",storageBucket:"my-project-1748141576105.firebasestorage.app",messagingSenderId:"767658822243",appId:"1:767658822243:web:5aeac7660ba38b33d70656"};
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 /* ===== Bank soal ===== */
-const DEF=[
-{q:"Krama inggil dari kata \"mangan\" (makan) untuk orang yang dihormati adalah...",o:["Nedha","Dhahar","Maos","Siram"],a:1},
-{q:"Krama inggil dari kata \"mulih\" (pulang) adalah...",o:["Wangsul","Tindak","Kondur","Rawuh"],a:2},
-{q:"Kepada guru, sebaiknya kita memakai basa...",o:["Ngoko lugu","Ngoko alus","Krama alus","Basa kasar"],a:2},
-{q:"Arti \"Sugeng enjang\" adalah...",o:["Selamat malam","Selamat pagi","Terima kasih","Selamat jalan"],a:1},
-{q:"Paribasan \"Alon-alon waton kelakon\" artinya...",o:["Cepat lebih baik","Pelan-pelan asal tercapai","Jangan pernah mencoba","Banyak bicara sedikit kerja"],a:1},
-{q:"Paribasan \"Kebo nusu gudel\" menggambarkan...",o:["Orang tua belajar dari yang lebih muda","Anak yang pelit","Orang yang rajin bekerja","Hewan yang kelaparan"],a:0},
-{q:"Tokoh berikut yang BUKAN Punakawan dalam wayang adalah...",o:["Semar","Gareng","Bagong","Arjuna"],a:3},
-{q:"Pandawa tertua dari lima bersaudara adalah...",o:["Bima","Arjuna","Yudhistira","Nakula"],a:2},
-{q:"Urutan lima aksara Jawa (carakan) pertama yang benar adalah...",o:["Ha Na Ra Ca Ka","Ha Na Ca Ra Ka","Na Ha Ca Ra Ka","Ha Ca Na Ra Ka"],a:1},
-{q:"Jumlah aksara dasar (aksara nglegena) dalam Hanacaraka adalah...",o:["18","20","22","26"],a:1}];
-let bank=null;try{const r=localStorage.getItem('bsj_bank');if(r)bank=JSON.parse(r)}catch(e){}
-if(!Array.isArray(bank))bank=JSON.parse(JSON.stringify(DEF));
-const save=()=>{try{localStorage.setItem('bsj_bank',JSON.stringify(bank))}catch(e){}};
 let best=0;try{best=+localStorage.getItem('bsj_best')||0}catch(e){}
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1900)}
 /* ===== Audio ===== */
@@ -171,7 +152,7 @@ function clearAll(){obs.forEach(o=>S.remove(o.m));coins.forEach(c=>S.remove(c));
 let state='menu',lane=1,px=0,py=0,vy=0,rollT=0,speed=16,dist=0,score=0,coinN=0,revives=3,inv=0,rowT=20,phase=0,shake=0,quizT=0,quizMax=15,quizOpen=false,lastQ=-1,curQ=null;
 $('bestS').textContent=best;
 function reset(){clearAll();lane=1;px=py=vy=rollT=dist=score=coinN=inv=0;speed=16;revives=3;rowT=20;P.rotation.set(0,0,0);P.scale.set(1,1,1);P.visible=true;qz=5;qx=0;qy=0;gnd=0;cy=0;cpMode=false;nextCP=300;cpAt=420;lvl=0;soalBenar=0;if(gate){S.remove(gate);gate=null}pw.mag=pw.sn=pw.x2=pw.jet=0}
-function startGame(){if(!readId())return;if(!bank.length){toast('Bank soal kosong! Tambahkan soal dulu.');return}if(document.activeElement)document.activeElement.blur();ac();reset();$('menu').classList.remove('on');$('over').classList.remove('on');$('hud').style.display='block';state='play'}
+function startGame(){if(!readId())return;if(!BANK.length){toast('Soal belum dimuat. Pastikan soal.csv ada di repository.');loadBank().catch(()=>{});return}if(document.activeElement)document.activeElement.blur();ac();reset();$('menu').classList.remove('on');$('over').classList.remove('on');$('hud').style.display='block';state='play'}
 function mv(d){const n=Math.max(0,Math.min(2,lane+d));if(n!==lane){lane=n;SFX.move()}}
 let gnd=0;function jump(){if(py<gnd+.08){vy=pw.sn>0?17:12.5;rollT=0;SFX.jump()}}
 function roll(){if(py<gnd+.08){if(rollT<=0)SFX.slide();rollT=.7}else vy=-24}
@@ -196,14 +177,24 @@ sleepers.forEach(s=>{s.position.z+=d;if(s.position.z>10)s.position.z-=124.8});
 decor.forEach(g=>{g.position.z+=d;if(g.position.z>20){g.position.z-=196;g.position.x=g.userData.s*rnd(11,17)}});gan.forEach(g=>{g.position.z+=d;if(g.position.z>20)g.position.z-=200});puff(dt);hud()}
 /* ===== Tabrakan & kuis ===== */
 function crash(){state='quiz';SFX.hit();shake=.7;$('flash').animate([{opacity:.75},{opacity:0}],{duration:700});P.rotation.x=-1.35;P.position.y=.4;P.visible=true;
-setTimeout(()=>{if(revives>0&&bank.length)showQuiz();else over()},750)}
+setTimeout(()=>{if(revives>0)showQuiz();else over()},750)}
 function cpQuiz(){state='quiz';cpMode=true;SFX.ok();toast('📍 Pos Soal!');shake=.2;setTimeout(showQuiz,600)}
-function showQuiz(){document.querySelector('#quiz h2').textContent=cpMode?'📍 Pos Soal! Jawab untuk lanjut':'💥 Tabrakan! Jawab untuk bangkit';let i;do{i=Math.random()*bank.length|0}while(bank.length>1&&i===lastQ);lastQ=i;curQ=bank[i];quizMax=quizT=cpMode?Math.max(8,15-lvl):[0,10,12,15][revives];
-$('qtext').textContent=curQ.q;$('qch').textContent=(cpMode?'📍 Pos Soal: jawab benar untuk lanjut':'Kesempatan bangun tersisa: '+revives)+' · Waktu '+quizMax+' detik';
-const box=$('opts');box.innerHTML='';[0,1,2,3].sort(()=>Math.random()-.5).forEach((oi,k)=>{const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');n.textContent='ABCD'[k];s.textContent=curQ.o[oi];b.className='opt';b.dataset.i=oi;b.append(n,s);b.onclick=()=>answer(oi,b);box.append(b)});
+let BANK=[],curKey=0,recent=[];
+function parseCSV(t){t=t.replace(/^\ufeff/,'');const f=t.split(/\r?\n/)[0],d=(f.match(/;/g)||[]).length>(f.match(/,/g)||[]).length?';':',',rows=[];let r=[],c='',q=false;
+for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}
+if(c||r.length){r.push(c);rows.push(r)}return rows}
+function loadBank(){return fetch(SOAL_URL+'?v='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const rows=parseCSV(t);rows.shift();
+BANK=rows.map(r=>({paket:(r[0]||'').trim()||'Umum',q:(r[1]||'').trim(),o:[r[2],r[3],r[4],r[5]].map(s=>(s||'').trim()),a:'ABCD'.indexOf((r[6]||'').trim().toUpperCase())})).filter(x=>x.q&&x.a>=0&&x.o.every(Boolean));if(!BANK.length)throw 0;
+const sel=$('pkSel');sel.innerHTML='<option>Semua</option>';[...new Set(BANK.map(x=>x.paket))].forEach(p=>{const o=document.createElement('option');o.textContent=o.value=p;sel.append(o)});sel.value=paketSoal;if(sel.value!==paketSoal)setPaket('Semua')})}
+function showQuiz(){document.querySelector('#quiz h2').textContent=cpMode?'\ud83d\udccd Pos Soal! Jawab untuk lanjut':'\ud83d\udca5 Tabrakan! Jawab untuk bangkit';
+const pool=BANK.filter(x=>paketSoal==='Semua'||x.paket===paketSoal);let c=pool.filter(x=>!recent.includes(x));if(!c.length)c=pool;if(!c.length){over();return}
+const x=pick(c);recent.push(x);if(recent.length>5)recent.shift();curQ=x;const ord=[0,1,2,3].sort(()=>Math.random()-.5);curKey=ord.indexOf(x.a);
+quizMax=quizT=cpMode?Math.max(8,15-lvl):[0,10,12,15][revives];$('tbar').firstChild.style.width='100%';
+$('qtext').textContent=x.q;$('qch').textContent=(cpMode?'\ud83d\udccd Pos Soal: jawab benar untuk lanjut':'Kesempatan bangun tersisa: '+revives)+' \u00b7 Waktu '+quizMax+' detik';
+const box=$('opts');box.innerHTML='';ord.forEach((oi,k)=>{const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');n.textContent='ABCD'[k];s.textContent=x.o[oi];b.className='opt';b.dataset.k=k;b.append(n,s);b.onclick=()=>answer(k,b);box.append(b)});
 quizOpen=true;$('quiz').classList.add('on')}
-function mark(){[...$('opts').children].forEach(b=>{b.disabled=true;if(+b.dataset.i===curQ.a)b.classList.add('good')})}
-function answer(oi,b){if(!quizOpen)return;quizOpen=false;mark();if(oi===curQ.a){soalBenar++;SFX.ok();toast('Leres! Bener banget! 🎉');setTimeout(revive,1000)}else{b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah 😢');setTimeout(over,1800)}}
+function mark(){[...$('opts').children].forEach(b=>{b.disabled=true;if(+b.dataset.k===curKey)b.classList.add('good')})}
+function answer(k,b){if(!quizOpen)return;quizOpen=false;mark();if(k===curKey){soalBenar++;SFX.ok();toast('Leres! Bener banget! \ud83c\udf89');setTimeout(revive,1000)}else{b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah \ud83d\ude22');setTimeout(over,1800)}}
 function revive(){$('quiz').classList.remove('on');if(cpMode){cpMode=false;lvl++;inv=3;toast('⬆️ Level '+(lvl+1)+'! Makin cepat & padat')}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
 function over(){state='over';submitScore();$('oQ').textContent=soalBenar;quizOpen=false;$('quiz').classList.remove('on');$('hud').style.display='none';const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('bsj_best',s)}catch(e){}}
 $('oS').textContent=s;$('oC').textContent=coinN;$('oD').textContent=Math.floor(dist);$('oB').textContent=best;$('bestS').textContent=best;$('over').classList.add('on')}
@@ -217,13 +208,14 @@ else if(state==='menu'||state==='over'){const d=6*dt;phase+=dt*4;pose();sleepers
 police(dt);cy+=((gnd+(py-gnd)*.3)*.85-cy)*Math.min(1,dt*6);shake*=.9;cam.position.set(px*.6+(Math.random()-.5)*shake,5.4+cy+(Math.random()-.5)*shake,8.5);cam.lookAt(px*.4,1.2+cy,-9);R.render(S,cam)}
 requestAnimationFrame(loop);
 /* ===== Papan Peringkat (Firebase + fallback lokal) ===== */
-let P0={nama:'',kelas:''},soalBenar=0,paketSoal='Umum',db=null,online=false,fbLB=null,localLB={},pn='';
+let P0={nama:'',kelas:''},soalBenar=0,paketSoal='Semua',db=null,online=false,fbLB=null,localLB={},pn='';
 try{const p=JSON.parse(localStorage.getItem('bsj_player'));if(p){P0=p;$('pN').value=p.nama||'';$('pK').value=p.kelas||''}}catch(e){}
-try{paketSoal=localStorage.getItem('bsj_paket')||'Umum';localLB=JSON.parse(localStorage.getItem('bsj_lb'))||{}}catch(e){}
+try{paketSoal=localStorage.getItem('bsj_paket')||'Semua';localLB=JSON.parse(localStorage.getItem('bsj_lb'))||{}}catch(e){}
 const lbKey=d=>(d.nama+'_'+d.kelas+'_'+d.paketSoal).toLowerCase().replace(/[^a-z0-9]+/g,'_');
 const better=(n,o)=>!o||n.skor>o.skor||(n.skor===o.skor&&n.soalBenar>(o.soalBenar||0));
-function setPaket(n){paketSoal=(n||'').trim().slice(0,40)||'Umum';try{localStorage.setItem('bsj_paket',paketSoal)}catch(e){}$('pkS').textContent=paketSoal;$('pkIn').value=paketSoal}
-setPaket(paketSoal);$('pkIn').onchange=e=>setPaket(e.target.value);
+function setPaket(n){paketSoal=(n||'').trim().slice(0,40)||'Semua';try{localStorage.setItem('bsj_paket',paketSoal)}catch(e){}$('pkSel').value=paketSoal}
+setPaket(paketSoal);$('pkSel').onchange=e=>setPaket(e.target.value);
+loadBank().catch(()=>toast('Gagal memuat soal.csv'));
 function readId(){const nama=$('pN').value.trim().slice(0,40),kelas=$('pK').value.trim().slice(0,15);if(!nama||!kelas){const e=!nama?$('pN'):$('pK');e.style.borderColor='#e53935';e.focus();toast('Isi Nama Lengkap dan Kelas / No. Absen dulu ya!');return false}$('pN').style.borderColor=$('pK').style.borderColor='';P0={nama,kelas};try{localStorage.setItem('bsj_player',JSON.stringify(P0))}catch(e){}return true}
 function submitScore(){const d={nama:P0.nama,kelas:P0.kelas,skor:Math.floor(score),koin:coinN,soalBenar,paketSoal,timestamp:Date.now()},k=lbKey(d);
 if(better(d,localLB[k])){localLB[k]=d;try{localStorage.setItem('bsj_lb',JSON.stringify(localLB))}catch(e){}}
@@ -248,22 +240,4 @@ function initFB(){try{if(window.firebase){firebase.initializeApp(firebaseConfig)
 if(firebaseConfig.apiKey&&firebaseConfig.databaseURL)ld('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(()=>ld('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js')).then(initFB).catch(()=>{});
 /* ===== UI ===== */
 $('bPlay').onclick=startGame;$('bAgain').onclick=startGame;$('bMenu').onclick=()=>{state='menu';reset();$('over').classList.remove('on');$('menu').classList.add('on')};
-let ei=-1;
-function mk(t,f,cls='b s'){const b=document.createElement('button');b.className=cls;b.textContent=t;b.onclick=f;return b}
-function renderList(){const L=$('list');L.innerHTML='';$('cnt').textContent='('+bank.length+' soal)';
-if(!bank.length)L.textContent='Belum ada soal. Tekan "Soal Baru" atau reset ke bawaan.';
-bank.forEach((it,i)=>{const d=document.createElement('div'),t=document.createElement('div');d.className='it';t.className='t';t.textContent=(i+1)+'. '+it.q+' → '+'ABCD'[it.a]+'. '+it.o[it.a];
-const del=mk('🗑️',()=>{if(del.dataset.s){bank.splice(i,1);save();renderList()}else{del.dataset.s=1;del.textContent='Yakin?';setTimeout(()=>{del.textContent='🗑️';delete del.dataset.s},2000)}});d.append(t,mk('✏️',()=>openForm(i)),del);L.append(d)})}
-function openForm(i){ei=i;const it=i>=0?bank[i]:{q:'',o:['','','',''],a:0};$('fq').value=it.q;document.querySelectorAll('.fo').forEach((e,k)=>e.value=it.o[k]);$('fa').value=it.a;$('form').hidden=false;$('ioBox').hidden=true;$('fq').focus()}
-$('bEdit').onclick=()=>{$('menu').classList.remove('on');$('editor').classList.add('on');$('form').hidden=true;renderList()};
-$('eClose').onclick=()=>{$('editor').classList.remove('on');$('menu').classList.add('on')};
-$('eNew').onclick=()=>openForm(-1);$('eCancel').onclick=()=>$('form').hidden=true;
-$('eSave').onclick=()=>{const q=$('fq').value.trim(),o=[...document.querySelectorAll('.fo')].map(e=>e.value.trim());if(!q||o.some(x=>!x)){toast('Isi pertanyaan dan keempat pilihan!');return}
-const it={q,o,a:+$('fa').value};if(ei<0)bank.push(it);else bank[ei]=it;save();renderList();$('form').hidden=true;toast('Soal tersimpan ✔')};
-$('eExp').onclick=()=>{const j=JSON.stringify(bank,null,1);$('io').value=j;$('ioBox').hidden=false;$('form').hidden=true;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='bank-soal-basa-jawa.json';a.click()}catch(e){}try{navigator.clipboard.writeText(j)}catch(e){}toast('JSON siap: salin dari kotak teks')};
-function importData(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d))throw 0;const ok=d.filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(s=>typeof s==='string')&&[0,1,2,3].includes(x.a));if(!ok.length)throw 0;bank.push(...ok.map(x=>({q:x.q,o:x.o.slice(),a:x.a})));save();renderList();if(pn){setPaket(pn);pn=''}toast(ok.length+' soal diimpor ✔')}catch(e){toast('Format JSON tidak valid')}}
-$('eImp').onclick=()=>{$('file').click();$('ioBox').hidden=false;$('io').value=''};
-$('file').onchange=e=>{const f=e.target.files[0];if(f){pn=f.name.replace(/\.json$/i,'');f.text().then(importData)}e.target.value=''};
-$('eApply').onclick=()=>importData($('io').value);
-const rs=$('eRes');rs.onclick=()=>{if(rs.dataset.s){bank=JSON.parse(JSON.stringify(DEF));save();renderList();setPaket('Umum');rs.textContent='Reset Bawaan';delete rs.dataset.s}else{rs.dataset.s=1;rs.textContent='Yakin reset?';setTimeout(()=>{rs.textContent='Reset Bawaan';delete rs.dataset.s},2500)}};
 </script></body></html>
