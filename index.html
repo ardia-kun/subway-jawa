@@ -61,6 +61,7 @@ textarea{min-height:64px;resize:vertical}.gr{display:grid;grid-template-columns:
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>
 'use strict';
 /* ===== KONFIGURASI FIREBASE (isi oleh pemilik game) =====
@@ -68,6 +69,7 @@ textarea{min-height:64px;resize:vertical}.gr{display:grid;grid-template-columns:
    2) Project settings -> Your apps -> Web (</>) -> salin nilai config ke bawah ini (apiKey, databaseURL, projectId, dst).
    3) Tab Rules database: {"rules":{"leaderboard":{".read":true,".write":true}}}
    Jika dibiarkan kosong, game memakai ranking lokal (localStorage) tanpa error. */
+addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b71c1c;color:#fff;padding:10px;font:14px sans-serif';d.textContent='Error: '+e.message+(/THREE|WebGL/i.test(e.message||'')?' — pastikan internet aktif dan WebGL/akselerasi hardware browser menyala.':'');document.body.append(d)});
 const firebaseConfig={apiKey:"AIzaSyAXNn8kk4R8q0-mVYvD1mpdnciwYaWmlt8",authDomain:"my-project-1748141576105.firebaseapp.com",databaseURL:"https://my-project-1748141576105-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"my-project-1748141576105",storageBucket:"my-project-1748141576105.firebasestorage.app",messagingSenderId:"767658822243",appId:"1:767658822243:web:5aeac7660ba38b33d70656"};
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 /* ===== Bank soal ===== */
@@ -146,5 +148,4 @@ function puff(dt){let e=pw.jet>0&&(smkT-=dt)<=0;if(e)smkT=.03;for(const m of smk
 /* polisi pengejar */
 const Q=new THREE.Group();let qz=3.2,qx=0,cy=0,qy=0;
 Q.add(mesh(B(.8,.9,.46),M(0x1f3b8f),0,1.2,0),mesh(B(.84,.14,.5),M(0x111111),0,.8,0),mesh(new THREE.SphereGeometry(.29,14,10),M(0xe0ac8a),0,1.88,0),mesh(new THREE.CylinderGeometry(.3,.33,.2,14),M(0x14213d),0,2.12,0),mesh(B(.5,.06,.3),M(0x0b1226),0,2.02,.3),mesh(B(.14,.14,.05),M(0xfdd835),.2,1.4,.24,false));
-const qaL=limb(.22,.75,0x1f3b8f,-.52,1.55,Q),qaR=limb(.22,.75,0x1f3b8f,.52,1.55,Q),qL=limb(.28,.8,0x14213d,-.2,.8,Q),qR=limb(.28,.8,0x14213d,.2,.8,Q);qaR.add(mesh(B(.08,.08,.6),M(0x222222),0,-.7,.3));const dog=new THREE.Group();dog.add(mesh(B(.4,.4,.9),M(0x8d5524),0,.6,0),mesh(B(.3,.3,.35),M(0x8d5524),0,.85,-.6),mesh(B(.1,.1,.35),M(0x5a3510),0,.6,.6,false),mesh(B(.14,.4,.14),M(0x5a3510),-.14,.2,.25),mesh(B(.14,.4,.14),M(0x5a3510),.14,.2,-.25));dog.position.x=1.1;Q.add(dog);S.add(Q);
-function police(dt){const caught=state==='quiz'||state==='over',run=state==='play'||state==='menu',tz=caught?1.4:3.2-(3-revives)*.5,s=Math.sin(phase-.6)*.9;qz+=(tz-qz)*Math.min(1,dt*3);qx+=(px-qx)*Math.min(1,dt*3);qy+=(gAt(qx,qz,qy)-qy)*Math.min(1,dt*12);Q.position.set(qx,qy,qz);dog.position.y=Math.abs(Math.sin(phase*1.3))*.15;qL.rotation.x=run?s:0;qR.rotation.x=run?-s:0;qaL.rotation.x=run?-s:-
+const qaL=limb(.22,.75,0x1f3b8f,-.52,1.55,Q),qaR=limb(.22,.75,0x1f3b8f,.52,1.55,Q),qL=limb(.28,.8,0x14213d,-.2,.8,Q),qR=limb(.28,.8,0x14213d,.2,.8,Q);qaR.add(mesh(B(.08,.08,.6),M(0x222222),0,-.7,.3));const dog=new THREE.Group();dog.add(mesh(B(.4,.4,.9),M(0x8d5524),0,.6,0),mesh(B(.3,.3,.35),M(0x8d5524),0,.85,-.6),mesh(B(.1,.1,.35),M(0x5a3510),0,.6,.6,false),mesh(B(.14,.4,.14
