@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnosa</title>
+<style>body{font:16px system-ui,sans-serif;padding:16px;background:#fff5dc;color:#3b2412}li{margin:10px 0}</style></head>
+<body><h2>Diagnosa Lari Basa Jawa</h2><ol id="o"></ol><p>Tunggu sekitar 10 detik, lalu kirim tangkapan layar halaman ini.</p>
+<script>
+const o=document.getElementById('o');
+const add=(t,ok)=>{const l=document.createElement('li');l.textContent=(ok===undefined?'⏳ ':ok?'✅ ':'❌ ')+t;o.append(l);return l};
+add('JavaScript berjalan',true);
+try{const c=document.createElement('canvas');add('WebGL tersedia',!!(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){add('WebGL tersedia',false)}
+try{localStorage.setItem('t','1');add('localStorage',true)}catch(e){add('localStorage',false)}
+function t(name,url){
+  const l=add(name+' ...'),s=document.createElement('script'),t0=Date.now();
+  const to=setTimeout(()=>{l.textContent='❌ '+name+' (timeout 10 detik)'},10000);
+  s.onload=()=>{clearTimeout(to);l.textContent='✅ '+name+' ('+(Date.now()-t0)+' ms)'};
+  s.onerror=()=>{clearTimeout(to);l.textContent='❌ '+name+' gagal dimuat'};
+  s.src=url;document.head.append(s);
+}
+t('Three.js (cdnjs)','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+t('Three.js (jsdelivr)','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');
+t('Firebase (gstatic)','https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+</script></body></html>
