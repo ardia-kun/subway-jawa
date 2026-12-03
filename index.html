@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#8fd2f5"><title>Lari Basa Jawa</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/style.css?v=18"></head><body>
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#8fd2f5"><title>Lari Basa Jawa</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/style.css?v=19"></head><body>
 <canvas id="c" role="img" aria-label="Area permainan 3D"></canvas><div id="flash"></div><div id="toast" role="status" aria-live="polite"></div><button class="b s" id="mute" aria-label="Musik hidup/mati" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:20;margin:0">🎵</button>
 <div id="hud"><div class="r"><div>⭐ <span id="sc">0</span><small id="dm">0 m</small></div><div style="text-align:center">🪙 <span id="cn">0</span></div><div style="text-align:right"><span id="hr"></span><small>Kesempatan</small></div></div><div id="pw" style="text-align:center;margin-top:6px;font-size:clamp(15px,4.2vw,22px)"></div></div>
 
@@ -13,7 +13,7 @@
 <div class="ov" id="over"><div class="card"><h1>GAME OVER</h1><p style="font-size:1.2em">⭐ Skor: <b id="oS"></b><br>🪙 Koin: <b id="oC"></b><br>✅ Soal benar: <b id="oQ"></b><br>📏 Jarak: <b id="oD"></b> m<br>🏆 Terbaik: <b id="oB"></b></p><button class="b g" id="bAgain">Main Lagi</button><button class="b s" id="bLb2">🏆 Papan Peringkat</button><button class="b s" id="bMenu">Menu</button></div></div>
 
 <div class="ov" id="kos" style="align-items:flex-start;background:transparent"><div class="card wide" style="max-height:56vh"><h2>👕 Kostum</h2><div id="kosR"></div><div style="text-align:center"><button class="b" id="kosX">Selesai</button></div></div></div>
-<div class="ov" id="lb"><div class="card wide"><h2>🏆 Papan Peringkat <small id="lbSt"></small></h2><div class="gr"><select id="fPk"></select><select id="fKl"></select></div><div id="lbT"></div><div style="text-align:center"><button class="b s" id="lbCsv">⬇ Export Rekap CSV</button><button class="b" id="lbX">Tutup</button></div></div></div>
+<div class="ov" id="lb"><div class="card wide"><h2>🏆 Peringkat Hari Ini <small id="lbSt"></small></h2><div class="gr"><select id="fPk"></select><select id="fKl"></select></div><div id="lbT"></div><div style="text-align:center"><button class="b s" id="lbCsv">⬇ Export Rekap CSV</button><button class="b" id="lbX">Tutup</button></div></div></div>
 <button class="b s" id="bPause" hidden aria-label="Jeda permainan">⏸</button><div id="cd" hidden aria-hidden="true"></div>
 <div class="ov" id="pause" role="dialog" aria-label="Permainan dijeda"><div class="card"><h2>⏸ Dijeda</h2><p class="hint">Permainan berhenti. Setelah lanjut ada hitungan mundur 3 detik.</p><button class="b g" id="bLanjut">▶ Lanjut</button><br><button class="b s" id="bPauseSet">♿ Pengaturan</button><button class="b s" id="bPauseMenu">🏠 Menu Utama</button></div></div>
 <div class="ov" id="set" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="card wide"><h2 id="setT">♿ Pengaturan</h2>
@@ -29,7 +29,7 @@
 <script>
 /* Loader: three.js (dengan cadangan CDN) lalu modul js/ berurutan. Naikkan BUILD tiap rilis agar cache browser ikut diperbarui. */
 (function(){
-var BUILD='18',V='?v='+BUILD,
+var BUILD='19',V='?v='+BUILD,
 T=["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js","https://unpkg.com/three@0.128.0/build/three.min.js","three.min.js"],
 M=['config','core','audio','engine','game','loop','leaderboard','ui'],
 $=function(i){return document.getElementById(i)};
