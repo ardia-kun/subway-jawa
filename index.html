@@ -35,22 +35,22 @@ textarea{min-height:64px;resize:vertical}.gr{display:grid;grid-template-columns:
 .lr .rk{font-size:1.2em;text-align:center;font-weight:800}.lr .nm b,.lr .nm small{display:block}.lr .nm small{opacity:.7}
 .lr .bd{background:#2f8f33;color:#fff;border-radius:20px;padding:3px 10px;font-size:.8em;font-weight:800;white-space:nowrap}.lr .sk{font-weight:800;min-width:48px;text-align:right}
 
-:root{--ink:#1a1209}
+:root{--ink:#5b3a22}
 html,body{font-family:'Comic Neue','Comic Sans MS','Chalkboard SE',cursive,sans-serif;font-weight:700;background:#74c8ff}
 h1,h2,.b,#hud,#qtext,.lr .rk,#toast{font-family:'Bangers','Comic Sans MS','Chalkboard SE',cursive;font-weight:400;letter-spacing:.04em}
-.ov{background:rgba(20,70,140,.55)}
-#menu{background:repeating-conic-gradient(#ffe14d 0 10deg,#ffb300 10deg 20deg)}
-.card{background:#fff3c4 radial-gradient(circle,#ffd966 1.3px,transparent 1.8px) 0 0/10px 10px;border:5px solid var(--ink);border-radius:18px 26px 16px 28px;box-shadow:7px 7px 0 var(--ink)}
-h1{font-size:clamp(38px,12vw,60px);color:#e53935;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink);transform:rotate(-2deg);margin:6px 0 10px}
+.ov{background:rgba(30,80,140,.4)}
+#menu{background:repeating-conic-gradient(#ffeaa0 0 10deg,#ffd778 10deg 20deg)}
+.card{background:#fff3c4 radial-gradient(circle,#ffe6a0 1.3px,transparent 1.8px) 0 0/10px 10px;border:5px solid var(--ink);border-radius:18px 26px 16px 28px;box-shadow:5px 5px 0 var(--ink)}
+h1{font-size:clamp(38px,12vw,60px);color:#e53935;-webkit-text-stroke:1px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg);margin:6px 0 10px}
 h2{-webkit-text-stroke:1px var(--ink);paint-order:stroke fill;color:#e53935;text-shadow:2px 2px 0 var(--ink)}
-.b{border:4px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);text-shadow:2px 2px 0 var(--ink);font-size:1.25em;padding:10px 18px}
+.b{border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);text-shadow:1px 2px 0 #0005;font-size:1.25em;padding:10px 18px}
 .b.s{font-size:1.05em;padding:7px 12px}
 .b:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
-.opt{font-family:'Comic Neue','Comic Sans MS',cursive;border:4px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-size:1.05em}
+.opt{font-family:'Comic Neue','Comic Sans MS',cursive;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink);font-size:1.05em}
 .opt b{border:3px solid var(--ink);font-family:'Bangers',cursive;font-weight:400}
-#qtext{font-size:clamp(20px,5.4vw,28px);color:#1a1209}
+#qtext{font-size:clamp(20px,5.4vw,28px);color:#3b2412}
 #tbar{border:3px solid var(--ink);height:16px}
-#hud{-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
+#hud{-webkit-text-stroke:1px var(--ink);paint-order:stroke fill;text-shadow:1px 2px 0 #0004}
 #toast{background:#ffe14d;color:#e53935;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-size:1.3em;text-shadow:none}
 input,select,textarea{border:3px solid var(--ink);border-radius:10px;font-family:inherit;font-weight:700}
 .lr{border-bottom:2px dashed var(--ink)}.lr.me{background:#ffe14d;outline:3px solid var(--ink)}
@@ -131,17 +131,17 @@ mStep++;mus.next+=dur}},60)}
 addEventListener('pointerdown',startMusic,{once:true});addEventListener('keydown',startMusic,{once:true});
 $('mute').onclick=e=>{musOn=!musOn;e.currentTarget.textContent=musOn?'🎵':'🔇'};
 /* ===== Three.js ===== */
-const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(1);R.shadowMap.enabled=true;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(1);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene();S.background=new THREE.Color(0x74c8ff);S.fog=new THREE.Fog(0x74c8ff,55,170);
 const cam=new THREE.PerspectiveCamera(60,1,.1,190);
-const hemi=new THREE.HemisphereLight(0xffffff,0x88aa66,.85);S.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2cc,.9);sun.position.set(10,20,8);sun.target.position.set(0,0,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+const hemi=new THREE.HemisphereLight(0xffffff,0xa8c090,1.05);S.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4d6,.65);sun.position.set(10,20,8);sun.target.position.set(0,0,-10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-18,right:18,top:35,bottom:-35,far:80});S.add(sun,sun.target);
-const gm=new THREE.DataTexture(new Uint8Array([150,215,255]),3,1,THREE.LuminanceFormat);gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
+const gm=new THREE.DataTexture(new Uint8Array([205,235,255]),3,1,THREE.LuminanceFormat);gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
 const MC={},Mu=c=>new THREE.MeshToonMaterial({color:c,gradientMap:gm}),M=c=>MC[c]||(MC[c]=Mu(c)),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-const OLM=new THREE.MeshBasicMaterial({color:0x1a1209,side:THREE.BackSide});let OLON=false;
+const OLM=new THREE.MeshBasicMaterial({color:0x5b4634,side:THREE.BackSide});let OLON=false;
 const mesh=(g,m,x,y,z,cs=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cs;o.receiveShadow=true;
-if(OLON&&cs){if(!g.boundingBox)g.computeBoundingBox();const s=new THREE.Vector3();g.boundingBox.getSize(s);const f=v=>Math.min(6,1+.14/Math.max(v,.02)),l=new THREE.Mesh(g,OLM);l.scale.set(f(s.x),f(s.y),f(s.z));o.add(l)}return o};
+if(OLON&&cs){if(!g.boundingBox)g.computeBoundingBox();const s=new THREE.Vector3();g.boundingBox.getSize(s);const f=v=>Math.min(6,1+.08/Math.max(v,.02)),l=new THREE.Mesh(g,OLM);l.scale.set(f(s.x),f(s.y),f(s.z));o.add(l)}return o};
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:60;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const LX=[-3.2,0,3.2];
 /* dunia statis */
