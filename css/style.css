@@ -88,3 +88,34 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 .b{transition:transform .08s,filter .12s}.b:hover{filter:brightness(1.06)}
 .opt{transition:transform .08s,background .15s}.opt:hover:not(:disabled){background:#fff8e1;transform:translateX(2px)}
 
+
+/* ===== v21: Pratinjau karakter ala inventory Minecraft ===== */
+#kos{--kv:clamp(150px,21vw,220px);background:transparent;align-items:center;padding-right:calc(var(--kv) + 32px)}
+#kosView{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:var(--kv);height:calc(var(--kv)*4/3);z-index:0;cursor:grab;touch-action:none;
+  border:4px solid #1d1d1d;border-radius:4px;
+  box-shadow:0 0 0 5px #c6c6c6,0 0 0 8px #555,0 0 0 9px #fff8,6px 8px 0 9px #0006,0 0 0 100vmax rgba(10,20,40,.55)}
+#kosView:active{cursor:grabbing}
+#kosView span{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:11px;color:#fff;opacity:.88;text-shadow:1px 1px 0 #000;pointer-events:none;font-family:'Comic Neue',sans-serif;font-weight:700}
+#kosCard{position:relative;z-index:1;max-height:100%}
+@media (max-width:760px){
+  #kos{--kv:clamp(114px,31vw,152px);padding-right:12px;align-items:flex-start;padding-top:calc(var(--kv)*4/3 + 26px + env(safe-area-inset-top,0px))}
+  #kosView{top:calc(env(safe-area-inset-top,0px) + 10px);right:10px}
+}
+/* Pos Soal progress bar */
+#cpBar{height:6px;margin:5px auto 0;width:min(300px,78vw);background:rgba(15,20,34,.55);border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+#cpBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#69f0ae,#ffe14d);transition:width .18s linear}
+#cpBar.near i{background:linear-gradient(90deg,#ffe14d,#ff7043);box-shadow:0 0 8px #ffe14d}
+/* Pill Mode Murka */
+#pw .pill.rage{border-color:#ff3d00;background:rgba(70,12,8,.88);color:#ffe082;box-shadow:0 0 10px rgba(255,61,0,.65)}
+/* Mode Murka: vignette merah tipis */
+#rageV{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 85%,transparent 55%,rgba(255,61,0,.38) 100%)}
+#rageV.on{opacity:1}
+/* Peringatan rintangan cepat (sepur / gerobak) */
+#warn{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 78px);transform:translate(-50%,-8px) scale(.85);opacity:0;pointer-events:none;z-index:11;
+  background:linear-gradient(#ff7043,#d32f2f);color:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 16px;
+  font-family:'Bangers','Comic Sans MS',cursive;font-size:clamp(16px,4.5vw,24px);letter-spacing:.05em;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .18s,opacity .18s}
+#warn.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.calm #rageV,.calm #warn{transition:none!important}
+.calm #rageV{display:none}
+

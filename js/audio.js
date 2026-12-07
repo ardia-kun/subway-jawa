@@ -60,8 +60,15 @@ const SFX={
   tick(){tone(660,.07,'triangle',.12,660)},
   go(){tone(990,.18,'triangle',.16,1320)},
   ok(){[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.18,f,i*.09))},
-  bad(){tone(300,.3,'sawtooth',.18,200);tone(200,.5,'sawtooth',.18,90,.25)}
+  bad(){tone(300,.3,'sawtooth',.18,200);tone(200,.5,'sawtooth',.18,90,.25)},
+  /* v21 */
+  horn(){tone(392,.32,'square',.07,380);tone(494,.32,'square',.06,480);tone(392,.26,'square',.06,370,.38);tone(494,.26,'square',.05,470,.38)},
+  rage(){tone(110,.6,'sawtooth',.18,70);tone(165,.5,'square',.1,90,.05);tone(880,.25,'triangle',.06,440,.1)},
+  rageEnd(){tone(330,.12,'triangle',.12,520);tone(520,.16,'triangle',.11,780,.08)},
+  record(){[784,988,1175,1568].forEach((f,i)=>tone(f,.15,'square',.08,f,i*.08));tone(1568,.4,'triangle',.1,1580,.32)}
 };
+/* Getar HP (hanya bila efek obah aktif) */
+function buzz(p){try{if(SET.motion&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 
 /* ===== Backsound (gamelan pentatonik) ===== */
 let mus=null,musOn=SET.music,mStep=0;

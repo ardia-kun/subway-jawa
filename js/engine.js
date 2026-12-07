@@ -590,15 +590,23 @@ S.add(P);
 
 /* ===== Power-Up Visuals on Player ===== */
 /* Jetpack */
-const jetM=new THREE.Group(),tk=new THREE.CylinderGeometry(.17,.17,.96,12),fl=new THREE.ConeGeometry(.17,.8,10).rotateX(Math.PI),FM=new THREE.MeshBasicMaterial({color:0xffa000});
+const jetM=new THREE.Group(),tk=new THREE.CylinderGeometry(.17,.17,.96,12),fl=new THREE.ConeGeometry(.17,.8,10).rotateX(Math.PI),FM=new THREE.MeshBasicMaterial({color:0xff6d00});
+const flCore=new THREE.ConeGeometry(.095,.55,8).rotateX(Math.PI),coreM=new THREE.MeshBasicMaterial({color:0xfff59d});
+const coreL=mesh(flCore,coreM,-.2,.42,.42,false),coreR=mesh(flCore,coreM,.2,.42,.42,false);
+const nozL=mesh(new THREE.CylinderGeometry(.12,.17,.14,10),M(0x90a4ae),-.2,.72,.42,false);
+const nozR=mesh(new THREE.CylinderGeometry(.12,.17,.14,10),M(0x90a4ae),.2,.72,.42,false);
+const jetNoz=[nozL,nozR],jetCore=[coreL,coreR],_jetV=new THREE.Vector3();
+let smkSide=0;
 jetM.add(
   mesh(tk,M(0xe53935),-.2,1.25,.42),
   mesh(tk,M(0xe53935),.2,1.25,.42),
   mesh(fl,FM,-.2,.34,.42,false),
   mesh(fl,FM,.2,.34,.42,false),
   mesh(B(.72,.52,.22),M(0x455a64),0,1.3,.28),
-  mesh(new THREE.CylinderGeometry(.12,.17,.14,10),M(0x90a4ae),-.2,.72,.42,false),
-  mesh(new THREE.CylinderGeometry(.12,.17,.14,10),M(0x90a4ae),.2,.72,.42,false)
+  nozL,
+  nozR,
+  coreL,
+  coreR
 );
 jetM.visible=false;
 P.add(jetM);
@@ -670,7 +678,9 @@ function puff(dt){
       if(u.l<=0)m.visible=false;
     }else if(e){
       e=false;m.visible=true;u.l=.5;
-      m.position.set(px+(Math.random()-.5)*.5,py+.45,.55);
+      P.updateMatrixWorld();
+      jetNoz[(smkSide++)&1].getWorldPosition(_jetV);
+      m.position.set(_jetV.x+rnd(-.08,.08),_jetV.y-.15,_jetV.z+.12);
       m.material.color.setHex(pick([0xffb74d,0xfff59d,0xff7043,0xeeeeee]));
     }
   }
@@ -788,20 +798,87 @@ dog.position.x=1.12;
 Q.add(dog);
 S.add(Q);
 
+/* ===== v21: Mode Murka (polisi berapi-api) ===== */
+let rage=0,rageCD=26,rageVis=0,rageMax=8;
+const rageAura=new THREE.Mesh(
+  new THREE.SphereGeometry(1.05,14,10),
+  new THREE.MeshBasicMaterial({color:0xff3d00,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false})
+);
+rageAura.position.y=1.3;rageAura.scale.set(1,1.45,1);
+Q.add(rageAura);
+const rageCrown=new THREE.Group();
+const rageCrownMat=[];
+[[0,2.38,.08,.36,.75,0xff6d00],[-.42,1.72,.22,.22,.52,0xffea00],[.42,1.72,.22,.22,.52,0xffea00]].forEach(([x,y,z,r,h,c])=>{
+  const mt=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),mt);
+  m.position.set(x,y,z);
+  rageCrown.add(m);
+  rageCrownMat.push(mt);
+});
+rageCrown.visible=false;
+Q.add(rageCrown);
+const rageEyeM=new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:0});
+[-.13,.13].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),rageEyeM);e.position.set(x,1.97,-.35);Q.add(e)});
+const fireGeo=new THREE.SphereGeometry(.22,7,5),fire=[];
+for(let i=0;i<44;i++){
+  const m=new THREE.Mesh(fireGeo,new THREE.MeshBasicMaterial({color:0xffab00,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.visible=false;m.userData={l:0,max:.5,vx:0,vy:0};
+  S.add(m);fire.push(m);
+}
+let fireT=0;
+function fireTick(dt){
+  if(rageVis>.05&&(fireT-=dt)<=0){
+    fireT=.016;
+    for(let n=0;n<3;n++)for(const m of fire){
+      const u=m.userData;if(u.l>0)continue;
+      u.l=u.max=rnd(.32,.6);u.vx=rnd(-.6,.6);u.vy=rnd(2.2,4.2);
+      const onDog=Math.random()<.22;
+      m.position.set(Q.position.x+(onDog?1.12:0)+rnd(-.42,.42),Q.position.y+(onDog?rnd(.3,.9):rnd(.5,2.3)),Q.position.z+rnd(-.25,.25));
+      m.scale.setScalar(rnd(.7,1.35));
+      m.visible=true;break;
+    }
+  }
+  for(const m of fire){
+    const u=m.userData;if(u.l<=0)continue;
+    u.l-=dt;if(u.l<=0){m.visible=false;continue}
+    const k=u.l/u.max;
+    m.position.x+=u.vx*dt;m.position.y+=u.vy*dt;
+    if(state==='play')m.position.z+=speed*.14*dt;
+    m.scale.multiplyScalar(1-dt*1.6);
+    m.material.color.setHex(k>.7?0xfff176:k>.4?0xffa000:0xff3d00);
+    m.material.opacity=Math.min(1,k*1.4)*rageVis;
+  }
+}
+
 function police(dt){
   const caught=state==='quiz'||state==='over',run=state==='play'||state==='menu';
   const stumbleClose=(typeof stumbleT!=='undefined'&&stumbleT>0)?1.3:0;
-  const tz=caught?1.35:Math.max(1.5,3.4-(3-revives)*.45-stumbleClose);
-  const s=Math.sin(phase-.6)*.92;
+  rageVis+=((rage>0&&state==='play'?1:0)-rageVis)*Math.min(1,dt*5);
+  const rageClose=rageVis*1.0;
+  const tz=caught?1.35:Math.max(1.35,3.4-(3-revives)*.45-stumbleClose-rageClose);
+  const ph=phase*(1+rageVis*.35);
+  const s=Math.sin(ph-.6)*.92;
   qz+=(tz-qz)*Math.min(1,dt*3.5);
-  qx+=(px-qx)*Math.min(1,dt*3.5);
+  qx+=(px-qx)*Math.min(1,dt*(3.5+rageVis*2));
   qy+=(gAt(qx,qz,qy)-qy)*Math.min(1,dt*12);
-  Q.position.set(qx,qy,qz);
-  dog.position.y=run?Math.abs(Math.sin(phase*1.4))*.18:0;
+  Q.position.set(qx+(rageVis>.05?(Math.random()-.5)*.05*rageVis:0),qy,qz);
+  dog.position.y=run?Math.abs(Math.sin(ph*1.4))*.18:0;
   dogTail.rotation.y=Math.sin(performance.now()*.02)*.5;
   qL.rotation.x=run?s:0;qR.rotation.x=run?-s:0;
-  qaL.rotation.x=run?-s:-.6;qaR.rotation.x=run?s:-.6;
-  Q.rotation.x=caught?.15:0;
+  qaL.rotation.x=run?-s:-.6;qaR.rotation.x=run?(rageVis>.5?-2.2+Math.sin(ph*2)*.3:s):-.6;
+  Q.rotation.x=caught?.15:-.12*rageVis;
+  const now=performance.now();
+  rageAura.material.opacity=rageVis*(.2+Math.sin(now*.02)*.07);
+  rageAura.scale.set(1+Math.sin(now*.015)*.06,1.45+Math.sin(now*.019)*.08,1);
+  rageCrown.visible=rageVis>=.03;
+  if(rageCrown.visible){
+    rageCrown.children.forEach((c,idx)=>{
+      c.scale.set(1+Math.sin(now*.03+idx)*.18,1+Math.sin(now*.04+idx*2)*.32,1);
+      rageCrownMat[idx].opacity=rageVis*(.68+Math.sin(now*.025+idx)*.18);
+    });
+  }
+  rageEyeM.opacity=rageVis;
+  fireTick(dt);
 }
 
 /* ===== Rintangan (Trains, Barriers, Drums) ===== */
@@ -876,6 +953,40 @@ function mkBar(h,by){
   return g;
 }
 
+/* v21: Gerobak angkringan yang meluncur ke arah pemain (bisa dilompati) */
+function mkCart(){
+  const g=new THREE.Group(),c=pick([0x2e7d32,0xc62828,0x1565c0,0x6a1b9a]);
+  g.add(
+    mesh(B(2.3,.95,1.5),M(0x8d5524),0,.95,0),
+    mesh(B(2.36,.16,1.56),M(c),0,1.45,0,false),
+    mesh(B(.08,.24,.08),M(0x5d4037),0,1.54,.78,false),
+    /* Cerek & teko di atas meja */
+    mesh(new THREE.CylinderGeometry(.18,.22,.36,10),M(0xb0bec5),-.5,1.72,0,false),
+    mesh(new THREE.CylinderGeometry(.15,.18,.3,10),M(0xffcc80),.45,1.68,.1,false)
+  );
+  const wG=new THREE.CylinderGeometry(.42,.42,.16,14).rotateZ(Math.PI/2);
+  const wheels=[];
+  [[-1.2,.45],[1.2,.45]].forEach(([x,z])=>{const w=mesh(wG,M(0x3e2723),x,.42,z,false);g.add(w);wheels.push(w)});
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffee58}));
+  lamp.position.set(0,1.66,.82);
+  g.add(lamp);
+  g.userData.wheels=wheels;g.userData.beacon=lamp;
+  return g;
+}
+
+/* v21: Gapura bambu tinggi — wajib ngglundhung (tidak bisa dilompati) */
+function mkGapura(){
+  const g=new THREE.Group(),bm=M(0xc0ca33),dk=M(0x827717);
+  [-1.5,1.5].forEach(x=>g.add(mesh(new THREE.CylinderGeometry(.16,.18,5.4,8),bm,x,2.7,0)));
+  g.add(mesh(B(3.3,3.6,.3),M(0xffe082),0,3.25,0));
+  for(let i=0;i<5;i++)g.add(mesh(B(3.34,.1,.34),dk,0,1.6+i*.8,0,false));
+  g.add(mesh(B(3.34,.22,.08),M(0xd32f2f),0,1.52,.17,false));
+  for(let i=-1;i<=1;i++)g.add(mesh(B(.48,.24,.1),M(0xffffff),i*1,1.52,.17,false));
+  const j=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,6),M(0x9ccc65));
+  j.position.set(0,5.6,0);g.add(j);
+  return g;
+}
+
 /* ===== Obstacles, Coins & 8 Power-Up Items ===== */
 const obs=[],coins=[],items=[],busy=[0,0,0];
 const IT={
@@ -903,6 +1014,10 @@ function addObs(t,l,z){
     [m,o]=[mkBarrier(),{t,hw:1.48,hd:.58,y0:0,y1:1.65,vz:0,nm:false}];
   }else if(t==='low'){
     [m,o]=[mkBar(1.1,.7),{t,hw:1.58,hd:.25,y0:0,y1:.95,vz:0,nm:false}];
+  }else if(t==='cart'){
+    [m,o]=[mkCart(),{t,hw:1.2,hd:.8,y0:0,y1:1.55,vz:9+lvl*1.5,nm:false}];
+  }else if(t==='gapura'){
+    [m,o]=[mkGapura(),{t,hw:1.6,hd:.25,y0:1.22,y1:6,vz:0,nm:false}];
   }else{
     [m,o]=[mkBar(2.65,1.65),{t,hw:1.58,hd:.25,y0:1.22,y1:2.05,vz:0,nm:false}];
   }
@@ -1006,8 +1121,72 @@ function addItem(k,l,z,y=1.55){
   items.push(g);
 }
 
+/* ===== v21: Pola rintangan menantang (selalu ada jalan keluar) ===== */
+function guideCoins(t,l,z){
+  if(t==='low'||t==='drum'||t==='barrier'||t==='cart')for(let i=-2;i<=2;i++)addCoin(l,z+i*2.1,1.0+Math.cos(i*.65)*1.75);
+  else if(t==='high'||t==='gapura')for(let i=-1;i<=1;i++)addCoin(l,z+i*2.2,.65);
+}
+function spawnPattern(Z){
+  const sp=typeof speed==='number'?speed:30;
+  const gap=Math.max(20,sp*.82+4);
+  const ls=[0,1,2].sort(()=>Math.random()-.5);
+  const kinds=['zig','jr','wall','rush','ramp'];
+  const kind=pick(kinds);
+  let len=0;
+  if(kind==='zig'){
+    /* Zig-zag kereta pendek: 1 jalur bebas yang berpindah-pindah */
+    let f=ls[0];const rows=2+Math.min(2,lvl);
+    for(let r=0;r<rows;r++){
+      const z=Z-r*(10+gap);
+      [0,1,2].forEach(l=>{if(l!==f)addObs('short',l,z)});
+      for(let i=0;i<5;i++)addCoin(f,z-i*2.2,1);
+      const nf=[0,1,2].filter(l=>l!==f);f=pick(nf);
+    }
+    len=rows*(10+gap);
+  }else if(kind==='jr'){
+    /* Lompat lalu ngglundhung di jalur yang sama + kereta ramp di sebelah */
+    const a=ls[0],b=ls[1],c=ls[2],g2=gap*1.25;
+    addObs('low',a,Z);guideCoins('low',a,Z);
+    addObs(lvl>0&&Math.random()<.5?'gapura':'high',a,Z-g2);guideCoins('high',a,Z-g2);
+    addObs('train',b,Z+6);
+    addObs('drum',c,Z-g2*.5);guideCoins('drum',c,Z-g2*.5);
+    len=g2+40;
+  }else if(kind==='wall'){
+    /* Tembok campuran 3 jalur: pilih lompat atau ngglundhung */
+    const rows=lvl===0?1:2;
+    for(let r=0;r<rows;r++){
+      const z=Z-r*gap*1.15,set=(r%2?['drum','gapura','low']:['low','high','barrier']).sort(()=>Math.random()-.5);
+      set.forEach((t,l)=>{addObs(t,l,z);if(Math.random()<.5)guideCoins(t,l,z)});
+    }
+    len=rows*gap*1.15;
+  }else if(kind==='ramp'){
+    /* Kereta ramp + item atap + jalur samping kombinasi lompat & slide */
+    const a=ls[0],b=ls[1],c=ls[2];
+    addObs('train',a,Z);
+    if(Math.random()<.55){
+      const keys=Object.keys(IT),pool=lvl===0?keys.filter(k=>k!=='slw'):keys;
+      addItem(pick(pool),a,Z-20,5.6);
+    }
+    addObs('low',b,Z);guideCoins('low',b,Z);
+    addObs('gapura',b,Z-gap);guideCoins('gapura',b,Z-gap);
+    if(Math.random()<.5)addObs('cart',c,Z-14);
+    else{addObs('drum',c,Z-gap*.5);guideCoins('drum',c,Z-gap*.5)}
+    len=Math.max(gap,40);
+  }else{
+    /* Gerobak meluncur + palang di jalur lain */
+    const a=ls[0],b=ls[1],c=ls[2];
+    addObs('cart',a,Z-10);
+    addObs('low',b,Z);guideCoins('low',b,Z);
+    addObs(Math.random()<.5?'high':'barrier',c,Z-gap*.6);
+    len=gap+10;
+  }
+  for(let i=0;i<3;i++)busy[i]=len+12;
+  return len;
+}
+
 function spawnRow(){
   const Z=-124,ls=[0,1,2].sort(()=>Math.random()-.5),used=[],placed=[];
+  if(busy.every(b=>b<=0)&&!obs.some(o=>o.vz>0&&o.m.position.z<-40)&&Math.random()<.32+Math.min(.18,lvl*.04))return spawnPattern(Z);
   if(Math.random()<.95){
     const n=Math.min(Math.random()<.65+lvl*.05?2:1,2-busy.filter(b=>b>0).length);
     for(const l of ls){
@@ -1015,22 +1194,14 @@ function spawnRow(){
       if(busy[l]>0)continue;
       used.push(l);
       const r=Math.random();
-      const m0=.38+Math.min(.14,lvl*.04);
-      let t=r<.1?'train':r<m0?'mtrain':r<m0+.09?'short':r<m0+.18?'drum':r<m0+.27?'barrier':r<m0+.4?'low':'high';
-      if(t==='mtrain'&&obs.some(o=>o.vz===0&&Math.abs(o.m.position.x-LX[l])<.5))t=pick(['low','high']);
+      const m0=.20+Math.min(.12,lvl*.03);
+      let t=r<.1?'train':r<m0?'mtrain':r<m0+.08?'short':r<m0+.18?'cart':r<m0+.28?'gapura':r<m0+.36?'drum':r<m0+.46?'barrier':r<m0+.56?'low':'high';
+      if((t==='mtrain'||t==='cart')&&obs.some(o=>Math.abs(o.m.position.x-LX[l])<.5&&(o.vz===0?o.m.position.z>Z-50:o.m.position.z<-60)))t=pick(['low','high']);
       addObs(t,l,Z);
       placed.push([t,l]);
-      busy[l]=t==='train'?50:t==='mtrain'?42:t==='short'?20:10;
+      busy[l]=t==='train'?50:t==='mtrain'?42:t==='short'?20:t==='cart'?24:10;
       /* Guide coins over low barriers/drums and under high barriers! */
-      if(t==='low'||t==='drum'){
-        if(Math.random()<.45){
-          for(let i=-2;i<=2;i++)addCoin(l,Z+i*2.1,1.0+Math.cos(i*.65)*1.65);
-        }
-      }else if(t==='high'){
-        if(Math.random()<.45){
-          for(let i=-1;i<=1;i++)addCoin(l,Z+i*2.2,.65);
-        }
-      }
+      if(t!=='cart'&&Math.random()<.45)guideCoins(t,l,Z);
     }
   }
   const f=ls.filter(l=>!used.includes(l)&&busy[l]<=0)[0];
@@ -1049,12 +1220,13 @@ function spawnRow(){
       const [t,l]=pick(placed);
       if(t==='train')addItem(k,l,Z-20,5.6);
       else if(t==='low')addItem(k,l,Z,2.8);
-      else if(t==='high')addItem(k,l,Z,.85);
+      else if(t==='high'||t==='gapura')addItem(k,l,Z,.85);
       else addItem(k,l,Z+14,1.55);
     }else if(f!==undefined){
       addItem(k,f,Z-n*2.2-3,1.55);
     }
   }
+  return 0;
 }
 
 function clearAhead(){
@@ -1066,6 +1238,8 @@ function clearAll(){
   obs.forEach(o=>S.remove(o.m));coins.forEach(c=>S.remove(c));
   obs.length=coins.length=0;
   items.forEach(c=>S.remove(c));items.length=0;
+  smk.forEach(m=>{m.userData.l=0;m.visible=false});
+  fire.forEach(m=>{m.userData.l=0;m.visible=false});
   busy.fill(0);
 }
 
@@ -1090,9 +1264,10 @@ function updateWorldVisuals(dt,d){
     if(o.m.userData.beacon){
       o.m.userData.beacon.material.color.setHex(bOn?0xff1744:0x550000);
     }
+    if(o.m.userData.wheels)for(const w of o.m.userData.wheels)w.rotation.x+=dt*(speed+o.vz)*1.6;
   }
   /* Speed lines */
-  const fast=state==='play'&&(speed>32||pw.jet>0||pw.brd>0)&&SET.motion;
+  const fast=state==='play'&&(speed>35||rage>0||pw.jet>0||pw.brd>0)&&SET.motion;
   for(const s of speedLines){
     if(fast){
       s.position.z+=(speed*1.8)*dt;
@@ -1117,3 +1292,60 @@ function updateWorldVisuals(dt,d){
 const LOOKS={lembut:{h:1.08,s:.8,ol:0x6b5442},normal:{h:1,s:1,ol:0x4a3626},tinggi:{h:.9,s:1.3,ol:0x1a1209}};
 let LK=LOOKS.lembut;
 function applyLook(){LK=LOOKS[SET.contrast]||LOOKS.lembut;OLM.color.setHex(LK.ol)}
+
+/* ===== v21: Pratinjau karakter ala inventory Minecraft (kotak kanan atas di menu Kostum) ===== */
+const PS=new THREE.Scene();
+PS.background=new THREE.Color(0x3b3f4a);
+PS.add(new THREE.HemisphereLight(0xffffff,0x8a7a6a,1.05));
+const psSun=new THREE.DirectionalLight(0xfff4d6,.75);psSun.position.set(3,6,7);PS.add(psSun);
+const psRim=new THREE.DirectionalLight(0x9ad7ff,.35);psRim.position.set(-4,4,-5);PS.add(psRim);
+const psFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.35,.16,28),new THREE.MeshBasicMaterial({color:0x5d6475}));
+psFloor.position.y=-.08;PS.add(psFloor);
+const psRing=new THREE.Mesh(new THREE.TorusGeometry(1.26,.04,8,32),new THREE.MeshBasicMaterial({color:0xffd54f}));
+psRing.rotation.x=Math.PI/2;psRing.position.y=.01;PS.add(psRing);
+const pCam=new THREE.PerspectiveCamera(32,.75,.1,50);
+let kosYaw=0,kosDrag=null,kosLook=0,kosLookY=0,kosLookCur=0,kosLookYCur=0,kosPop=0;
+(function(){
+  const box=$('kosView');if(!box)return;
+  box.addEventListener('pointerdown',e=>{kosDrag={x:e.clientX,y:kosYaw};box.setPointerCapture&&box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',e=>{if(kosDrag)kosYaw=kosDrag.y+(e.clientX-kosDrag.x)*.012});
+  const end=()=>{kosDrag=null};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  box.addEventListener('dblclick',()=>{kosYaw=0;kosPop=.5});
+  /* Seperti Minecraft: karakter menoleh mengikuti kursor */
+  addEventListener('pointermove',e=>{
+    const r=box.getBoundingClientRect();
+    kosLook=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/Math.max(200,innerWidth*.5)));
+    kosLookY=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/Math.max(180,innerHeight*.5)));
+  });
+})();
+function renderKosPreview(dt=.016){
+  const box=$('kosView');if(!box)return;
+  const r=box.getBoundingClientRect();
+  if(r.width<4||r.height<4)return;
+  const lk=Math.min(1,dt*12);
+  kosLookCur+=(kosLook-kosLookCur)*lk;
+  kosLookYCur+=(kosLookY-kosLookYCur)*lk;
+  if(kosPop>0)kosPop=Math.max(0,kosPop-dt*2.4);
+  const H=R.domElement.clientHeight;
+  /* Simpan transform, pindahkan karakter ke scene pratinjau */
+  const op=P.position.clone(),oy=P.rotation.y,ox=P.rotation.x,oz=P.rotation.z,os=P.scale.clone(),ov=P.visible;
+  P.position.set(0,kosPop>0?Math.sin(kosPop*Math.PI)*.28:0,0);
+  P.rotation.set(kosDrag?0:kosLookYCur*.1,Math.PI+kosYaw+(kosDrag?0:kosLookCur*.65)+kosPop*.55,0);
+  P.visible=true;
+  playerShadow.visible=false;
+  PS.add(P);
+  pCam.aspect=r.width/r.height;pCam.updateProjectionMatrix();
+  /* Karakter menghadap -z; rotasi PI memutarnya menghadap kamera di +z */
+  pCam.position.set(0,1.52,6.6);pCam.lookAt(0,1.28,0);
+  const bw=4,x=Math.max(0,r.left+bw),y=Math.max(0,H-(r.bottom-bw)),w=Math.max(1,r.width-bw*2),h=Math.max(1,r.height-bw*2);
+  R.setScissorTest(true);
+  R.setScissor(x,y,w,h);
+  R.setViewport(x,y,w,h);
+  R.render(PS,pCam);
+  R.setScissorTest(false);
+  R.setViewport(0,0,R.domElement.clientWidth,H);
+  S.add(P);
+  P.position.copy(op);P.rotation.set(ox,oy,oz);P.scale.copy(os);P.visible=ov;
+  playerShadow.visible=true;
+}

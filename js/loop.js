@@ -43,8 +43,8 @@ function loop(t){
   }else if(state==='menu'||state==='over'){
     const d=6*dt;
     phase+=dt*4;
-    P.rotation.y=inKos?Math.PI+Math.sin(performance.now()*.0018)*.95:0;
-    pose();
+    P.rotation.y=0;
+    pose(inKos);
     sleepers.forEach(s=>{s.position.z+=d;if(s.position.z>10)s.position.z-=129.6});
     decor.forEach(g=>{g.position.z+=d;if(g.position.z>20)g.position.z-=196});
     gan.forEach(g=>{g.position.z+=d;if(g.position.z>20)g.position.z-=200});
@@ -60,26 +60,28 @@ function loop(t){
   sun.intensity+=(sT*LK.s-sun.intensity)*k;
 
   clouds.forEach(c=>{c.position.x+=dt*1.2;if(c.position.x>130)c.position.x=-130});
-  police(dt);
+  if(state!=='pause')police(dt);
+  if(state!=='play'){
+    const rv=$('rageV'),wn=$('warn');
+    if(rv)rv.classList.remove('on');
+    if(wn)wn.classList.remove('on');
+  }
 
   /* Dynamic Camera */
   cy+=((gnd+(py-gnd)*.32)*.85-cy)*Math.min(1,dt*6);
   shake*=.89;
   const sk=SET.motion?shake:0;
-  const targetFov=inKos?50:baseFov+(state==='play'&&SET.motion?(pw.jet>0?10:pw.brd>0?6:Math.max(0,(speed-24)*.28)):0);
+  const targetFov=baseFov+(state==='play'&&SET.motion?(pw.jet>0?10:pw.brd>0?6:Math.max(0,(speed-30)*.24)+(rage>0?3:0)):0);
   if(Math.abs(cam.fov-targetFov)>.05){
     cam.fov+=(targetFov-cam.fov)*Math.min(1,dt*5);
     cam.updateProjectionMatrix();
   }
 
-  if(inKos){
-    /* Showcase camera framed so full character stands cleanly below the Kostum modal */
-    cam.position.set(0,2.4,6.4);
-    cam.lookAt(0,2.55,0);
-  }else{
+  {
     const camZ=state==='play'&&pw.jet>0?10.2:8.6;
     const camY=state==='play'&&pw.jet>0?6.4:5.4;
-    cam.position.set(px*.62+(Math.random()-.5)*sk,camY+cy+(Math.random()-.5)*sk,camZ);
+    const bump=(state==='play'&&SET.motion&&typeof camBump==='number')?camBump:0;
+    cam.position.set(px*.62+(Math.random()-.5)*sk,camY+cy-bump+(Math.random()-.5)*sk,camZ);
     cam.lookAt(px*.42,1.25+cy,-9.5);
     const targetRoll=state==='play'&&SET.motion?(px-LX[lane])*-.018:0;
     camRoll+=(targetRoll-camRoll)*Math.min(1,dt*10);
@@ -87,4 +89,6 @@ function loop(t){
   }
 
   R.render(S,cam);
+  /* v21: kotak pratinjau karakter ala inventory Minecraft */
+  if(inKos)renderKosPreview(dt);
 }
