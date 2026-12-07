@@ -9,7 +9,7 @@ let resuming=0;
 function pauseGame(){if(state!=='play')return;state='pause';$('pause').classList.add('on');$('bLanjut').focus()}
 function resumeGame(){if(state!=='pause'||resuming)return;$('pause').classList.remove('on');resuming=1;let n=3;const cd=$('cd');
  (function step(){if(state!=='pause'){cd.hidden=true;resuming=0;return}
-  if(n>0){cd.textContent=n--;cd.hidden=false;setTimeout(step,650)}else{cd.hidden=true;resuming=0;state='play'}})()}
+  if(n>0){SFX.tick();cd.textContent=n--;cd.hidden=false;setTimeout(step,650)}else{SFX.go();cd.hidden=true;resuming=0;state='play'}})()}
 $('bPause').onclick=pauseGame;$('bLanjut').onclick=resumeGame;$('bPauseMenu').onclick=toMenu;
 $('bPauseSet').onclick=()=>openSet('pause');
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});

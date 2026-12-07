@@ -78,3 +78,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 [data-contrast=tinggi] .hint,[data-contrast=tinggi] p{color:#000;opacity:1}
 [data-contrast=tinggi] #menu{background:#ffe14d}
 [data-contrast=tinggi] #ldTxt{color:#000}
+
+/* ===== v20: Power-up pills, floating popup & polish ===== */
+#pw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+#pw .pill{position:relative;display:inline-flex;align-items:center;gap:4px;background:rgba(20,24,38,.78);color:#fff;border:2px solid var(--ink);border-radius:14px;padding:3px 10px 6px;font-size:clamp(14px,3.8vw,20px);overflow:hidden;box-shadow:2px 2px 0 rgba(0,0,0,.35);-webkit-text-stroke:0}
+#pw .pill i{position:absolute;left:0;bottom:0;height:4px;display:block;transition:width .1s linear}
+#pop{position:fixed;left:50%;top:30%;transform:translate(-50%,-10px) scale(.6);opacity:0;pointer-events:none;z-index:12;font-family:'Bangers','Comic Sans MS',cursive;font-size:clamp(24px,6.5vw,42px);letter-spacing:.05em;color:#ffe14d;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 rgba(0,0,0,.45);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .25s}
+#pop.on{opacity:1;transform:translate(-50%,-28px) scale(1)}
+.b{transition:transform .08s,filter .12s}.b:hover{filter:brightness(1.06)}
+.opt{transition:transform .08s,background .15s}.opt:hover:not(:disabled){background:#fff8e1;transform:translateX(2px)}
+
