@@ -24,24 +24,31 @@ function scheduleCP(fromDist,level){
   nextCP=cpAt-120;
 }
 
-/* v23: Daun menutupi POV saat angin kencang */
+/* v24: Daun menutupi seluruh layar POV secara realistis saat angin kencang */
 let leafClearT=0;
-const LEAF_PALS=[['#43a047','#2e7d32','#a5d6a7'],['#689f38','#33691e','#c5e1a5'],['#7cb342','#558b2f','#dce775'],['#9e9d24','#827717','#fff59d'],['#8d6e63','#5d4037','#d7ccc8']];
-function mkLeafSvg(pal,wide){
-  const [fill,str,vein]=pal;
+const LEAF_PALS=[
+  ['#4caf50','#2e7d32','#1b5e20','#a5d6a7'],
+  ['#689f38','#33691e','#1e4620','#c5e1a5'],
+  ['#7cb342','#558b2f','#33691e','#dce775'],
+  ['#558b2f','#2e7d32','#1b4d20','#aed581'],
+  ['#8d6e63','#5d4037','#3e2723','#d7ccc8']
+];
+function mkLeafSvg(pal,wide,id){
+  const [c1,c2,str,vein]=pal,gid='lg'+id;
   if(wide){
-    /* Daun pisang / tropis lebar */
-    return '<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><path d="M12 64 C48 14 148 6 208 58 C154 114 54 108 12 64 Z" fill="'+fill+'" stroke="'+str+'" stroke-width="5"/><path d="M14 64 Q112 58 202 58" fill="none" stroke="'+vein+'" stroke-width="4" stroke-linecap="round"/><path d="M62 61 L82 32 M96 60 L118 24 M134 59 L154 28 M72 62 L92 92 M112 61 L132 94 M148 60 L166 86" stroke="'+vein+'" stroke-width="2.5" stroke-linecap="round" opacity=".75"/></svg>';
+    /* Daun pisang lebar realistis dengan gradasi & tulang daun */
+    return '<svg viewBox="0 0 260 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="'+c1+'"/><stop offset="100%" stop-color="'+c2+'"/></linearGradient></defs><path d="M8 76 C52 10 176 2 252 72 C182 146 56 142 8 76 Z" fill="url(#'+gid+')" stroke="'+str+'" stroke-width="5"/><path d="M10 76 Q132 70 246 72" fill="none" stroke="'+vein+'" stroke-width="5" stroke-linecap="round"/><path d="M56 74 L82 28 M94 72 L124 18 M136 71 L168 18 M178 71 L206 32 M64 76 L92 124 M106 75 L136 132 M148 74 L178 130 M188 73 L212 114" stroke="'+vein+'" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>';
   }
-  /* Daun jati / ketapang */
-  return '<svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg"><path d="M16 74 C36 16 116 8 168 68 C122 132 42 126 16 74 Z" fill="'+fill+'" stroke="'+str+'" stroke-width="5"/><path d="M16 74 Q94 70 162 68" fill="none" stroke="'+vein+'" stroke-width="4" stroke-linecap="round"/><path d="M58 72 L78 36 M94 70 L114 34 M126 69 L140 46 M66 74 L84 108 M102 72 L120 106" stroke="'+vein+'" stroke-width="2.5" stroke-linecap="round" opacity=".75"/></svg>';
+  /* Daun jati / ketapang besar realistis */
+  return '<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="'+c1+'"/><stop offset="100%" stop-color="'+c2+'"/></linearGradient></defs><path d="M12 92 C36 14 140 4 210 88 C148 174 44 166 12 92 Z" fill="url(#'+gid+')" stroke="'+str+'" stroke-width="5"/><path d="M12 92 Q112 88 202 88" fill="none" stroke="'+vein+'" stroke-width="5" stroke-linecap="round"/><path d="M56 90 L84 36 M98 88 L128 28 M142 88 L168 42 M64 92 L92 146 M108 90 L138 152 M148 89 L172 136" stroke="'+vein+'" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>';
 }
 function clearPovLeaves(graceful){
   const ov=$('leafOv');if(!ov)return;
   clearTimeout(leafClearT);
+  ov.classList.remove('on');
   if(graceful&&ov.children.length){
     [...ov.children].forEach(el=>el.classList.add('drop'));
-    leafClearT=setTimeout(()=>{ov.innerHTML=''},680);
+    leafClearT=setTimeout(()=>{ov.innerHTML=''},700);
   }else{
     ov.innerHTML='';
   }
@@ -49,25 +56,31 @@ function clearPovLeaves(graceful){
 function spawnPovLeaves(dir){
   const ov=$('leafOv');if(!ov)return;
   clearPovLeaves(false);
-  /* 5 daun menutupi sebagian POV tapi tetap menyisakan celah agar adil dimainkan */
-  const spots=[[24,30],[74,28],[48,46],[28,64],[70,62]].sort(()=>Math.random()-.5);
+  /* 13 daun besar berlapis menutupi seluruh layar (sudut, tepi, dan tengah) */
+  const spots=[
+    [12,15],[50,12],[88,15],
+    [10,50],[36,42],[64,44],[90,50],
+    [14,86],[50,88],[86,86],
+    [28,68],[72,68],[50,52]
+  ].sort(()=>Math.random()-.5);
   spots.forEach(([lx,ly],idx)=>{
     const el=document.createElement('div');
     el.className='pov-leaf';
-    el.innerHTML=mkLeafSvg(pick(LEAF_PALS),idx%2===0);
-    const rot=rnd(-45,45),w=Math.round(rnd(140,215));
-    el.style.left=(lx+rnd(-7,7))+'%';
+    el.innerHTML=mkLeafSvg(pick(LEAF_PALS),idx%2===0,idx);
+    const rot=rnd(-65,65),vm=Math.round(rnd(54,84));
+    el.style.left=(lx+rnd(-6,6))+'%';
     el.style.top=(ly+rnd(-6,6))+'%';
-    el.style.setProperty('--w','clamp(115px,'+Math.round(w/5.2)+'vw,'+w+'px)');
+    el.style.setProperty('--w',vm+'vmax');
     el.style.setProperty('--r',rot+'deg');
-    el.style.setProperty('--r0',(rot-dir*55)+'deg');
-    el.style.setProperty('--sx',(-dir*55)+'vw');
-    el.style.setProperty('--sy',rnd(-25,15)+'vh');
-    el.style.setProperty('--dx',(dir*rnd(20,38))+'vw');
-    el.style.setProperty('--dr',(dir*rnd(45,95))+'deg');
+    el.style.setProperty('--r0',(rot-dir*60)+'deg');
+    el.style.setProperty('--sx',(-dir*70)+'vw');
+    el.style.setProperty('--sy',rnd(-25,20)+'vh');
+    el.style.setProperty('--dx',(dir*rnd(35,60))+'vw');
+    el.style.setProperty('--dr',(dir*rnd(55,110))+'deg');
     ov.append(el);
-    setTimeout(()=>{if(el.parentNode)el.classList.add('in')},idx*65+30);
+    setTimeout(()=>{if(el.parentNode)el.classList.add('in')},idx*26+15);
   });
+  setTimeout(()=>{if(ov.children.length)ov.classList.add('on')},120);
 }
 
 function reset(){
@@ -379,7 +392,7 @@ function update(dt){
         popText('🛡️ KEBAL ANGIN!','#40c4ff');
       }else{
         windDir=Math.random()<.5?1:-1;
-        windMax=windT=SET.motion?rnd(3.6,4.8):2.8;
+        windMax=windT=SET.motion?rnd(2.6,3.6):2.2;
         windDropping=false;
         spawnPovLeaves(windDir);
         SFX.wind();
