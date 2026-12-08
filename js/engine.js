@@ -841,6 +841,19 @@ for(let i=0;i<14;i++){
   speedLines.push(m);
 }
 
+/* v23: Angin kencang & daun 3D beterbangan melintas POV */
+let windT=0,windMax=4,windDir=1,windCD=24,windDropping=false;
+const windLeaves=[];
+const lfGeo=new THREE.PlaneGeometry(.52,.26);
+const LF_COLS=[0x43a047,0x66bb6a,0x8bc34a,0xc0ca33,0x9ccc65,0x8d6e63];
+for(let i=0;i<18;i++){
+  const m=new THREE.Mesh(lfGeo,new THREE.MeshBasicMaterial({color:LF_COLS[i%LF_COLS.length],side:THREE.DoubleSide}));
+  m.visible=false;
+  m.userData={vx:0,vy:0,vz:0,rx:rnd(3,7),ry:rnd(3,8)};
+  S.add(m);
+  windLeaves.push(m);
+}
+
 /* ===== Polisi Pengejar & Anjing ===== */
 const Q=new THREE.Group();
 let qz=3.2,qx=0,cy=0,qy=0;
@@ -1419,6 +1432,7 @@ function clearAll(){
   items.forEach(releaseItem);items.length=0;
   smk.forEach(m=>{m.userData.l=0;m.visible=false});
   fire.forEach(m=>{m.userData.l=0;m.visible=false});
+  windLeaves.forEach(m=>{m.visible=false});
   busy.fill(0);
 }
 
@@ -1471,8 +1485,32 @@ function updateWorldVisuals(dt,d){
       o.m.userData.legs[3].rotation.x=ls;
     }
   }
+  /* 3D daun beterbangan saat angin kencang */
+  const windy=state==='play'&&windT>0;
+  for(const lf of windLeaves){
+    if(windy){
+      if(!lf.visible){
+        lf.visible=true;
+        lf.position.set(-windDir*rnd(8,16),rnd(1.0,6.5),-rnd(2,28));
+        lf.userData.vx=windDir*rnd(14,24);
+        lf.userData.vy=rnd(-2.2,1.6);
+        lf.userData.vz=rnd(8,18);
+      }
+      lf.position.x+=lf.userData.vx*dt;
+      lf.position.y+=lf.userData.vy*dt+Math.sin(now*6+lf.position.z)*dt*1.4;
+      lf.position.z+=lf.userData.vz*dt;
+      lf.rotation.x+=lf.userData.rx*dt;
+      lf.rotation.y+=lf.userData.ry*dt;
+      if(Math.abs(lf.position.x)>18||lf.position.z>10||lf.position.y<.2)lf.visible=false;
+    }else if(lf.visible){
+      lf.position.x+=lf.userData.vx*dt;
+      lf.position.z+=lf.userData.vz*dt;
+      lf.rotation.x+=lf.userData.rx*dt;
+      if(Math.abs(lf.position.x)>18||lf.position.z>10)lf.visible=false;
+    }
+  }
   /* Speed lines */
-  const fast=state==='play'&&(speed>35||rage>0||pw.jet>0||pw.brd>0)&&SET.motion;
+  const fast=state==='play'&&(speed>35||rage>0||windT>0||pw.jet>0||pw.brd>0)&&SET.motion;
   for(const s of speedLines){
     if(fast){
       s.position.z+=(speed*1.8)*dt;

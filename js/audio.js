@@ -68,7 +68,27 @@ const SFX={
   record(){[784,988,1175,1568].forEach((f,i)=>tone(f,.15,'square',.08,f,i*.08));tone(1568,.4,'triangle',.1,1580,.32)},
   /* v22: Lonceng Andong & Kembang Api */
   bell(){tone(1480,.14,'sine',.1,1460);tone(2220,.12,'triangle',.06,2180,.02);tone(1480,.16,'sine',.1,1460,.18);tone(2220,.14,'triangle',.06,2180,.2)},
-  firework(){tone(220,.22,'sawtooth',.08,780);tone(120,.26,'triangle',.14,45,.2);[1047,1319,1568,1976].forEach((f,i)=>tone(f,.16,'sine',.07,f*.85,.22+i*.04))}
+  firework(){tone(220,.22,'sawtooth',.08,780);tone(120,.26,'triangle',.14,45,.2);[1047,1319,1568,1976].forEach((f,i)=>tone(f,.16,'sine',.07,f*.85,.22+i*.04))},
+  /* v23: Angin kencang & daun menempel di layar */
+  wind(){
+    if(!SET.sfx)return;
+    const a=ac();if(!a)return;
+    const len=Math.floor(a.sampleRate*1.05),buf=a.createBuffer(1,len,a.sampleRate),ch=buf.getChannelData(0);
+    for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;
+    const src=a.createBufferSource();src.buffer=buf;
+    const flt=a.createBiquadFilter();flt.type='bandpass';flt.Q.value=2.4;
+    const s=a.currentTime;
+    flt.frequency.setValueAtTime(320,s);
+    flt.frequency.exponentialRampToValueAtTime(980,s+.45);
+    flt.frequency.exponentialRampToValueAtTime(280,s+1.0);
+    const g=a.createGain();
+    g.gain.setValueAtTime(.001,s);
+    g.gain.linearRampToValueAtTime(.16,s+.25);
+    g.gain.exponentialRampToValueAtTime(.001,s+1.02);
+    src.connect(flt);flt.connect(g);g.connect(a.destination);
+    src.start(s);src.stop(s+1.04);
+  },
+  leafSplat(){tone(260,.08,'triangle',.11,110);tone(420,.06,'sine',.06,180,.03)}
 };
 /* Getar HP (hanya bila efek obah aktif) */
 function buzz(p){try{if(SET.motion&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}

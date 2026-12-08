@@ -24,6 +24,52 @@ function scheduleCP(fromDist,level){
   nextCP=cpAt-120;
 }
 
+/* v23: Daun menutupi POV saat angin kencang */
+let leafClearT=0;
+const LEAF_PALS=[['#43a047','#2e7d32','#a5d6a7'],['#689f38','#33691e','#c5e1a5'],['#7cb342','#558b2f','#dce775'],['#9e9d24','#827717','#fff59d'],['#8d6e63','#5d4037','#d7ccc8']];
+function mkLeafSvg(pal,wide){
+  const [fill,str,vein]=pal;
+  if(wide){
+    /* Daun pisang / tropis lebar */
+    return '<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><path d="M12 64 C48 14 148 6 208 58 C154 114 54 108 12 64 Z" fill="'+fill+'" stroke="'+str+'" stroke-width="5"/><path d="M14 64 Q112 58 202 58" fill="none" stroke="'+vein+'" stroke-width="4" stroke-linecap="round"/><path d="M62 61 L82 32 M96 60 L118 24 M134 59 L154 28 M72 62 L92 92 M112 61 L132 94 M148 60 L166 86" stroke="'+vein+'" stroke-width="2.5" stroke-linecap="round" opacity=".75"/></svg>';
+  }
+  /* Daun jati / ketapang */
+  return '<svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg"><path d="M16 74 C36 16 116 8 168 68 C122 132 42 126 16 74 Z" fill="'+fill+'" stroke="'+str+'" stroke-width="5"/><path d="M16 74 Q94 70 162 68" fill="none" stroke="'+vein+'" stroke-width="4" stroke-linecap="round"/><path d="M58 72 L78 36 M94 70 L114 34 M126 69 L140 46 M66 74 L84 108 M102 72 L120 106" stroke="'+vein+'" stroke-width="2.5" stroke-linecap="round" opacity=".75"/></svg>';
+}
+function clearPovLeaves(graceful){
+  const ov=$('leafOv');if(!ov)return;
+  clearTimeout(leafClearT);
+  if(graceful&&ov.children.length){
+    [...ov.children].forEach(el=>el.classList.add('drop'));
+    leafClearT=setTimeout(()=>{ov.innerHTML=''},680);
+  }else{
+    ov.innerHTML='';
+  }
+}
+function spawnPovLeaves(dir){
+  const ov=$('leafOv');if(!ov)return;
+  clearPovLeaves(false);
+  /* 5 daun menutupi sebagian POV tapi tetap menyisakan celah agar adil dimainkan */
+  const spots=[[24,30],[74,28],[48,46],[28,64],[70,62]].sort(()=>Math.random()-.5);
+  spots.forEach(([lx,ly],idx)=>{
+    const el=document.createElement('div');
+    el.className='pov-leaf';
+    el.innerHTML=mkLeafSvg(pick(LEAF_PALS),idx%2===0);
+    const rot=rnd(-45,45),w=Math.round(rnd(140,215));
+    el.style.left=(lx+rnd(-7,7))+'%';
+    el.style.top=(ly+rnd(-6,6))+'%';
+    el.style.setProperty('--w','clamp(115px,'+Math.round(w/5.2)+'vw,'+w+'px)');
+    el.style.setProperty('--r',rot+'deg');
+    el.style.setProperty('--r0',(rot-dir*55)+'deg');
+    el.style.setProperty('--sx',(-dir*55)+'vw');
+    el.style.setProperty('--sy',rnd(-25,15)+'vh');
+    el.style.setProperty('--dx',(dir*rnd(20,38))+'vw');
+    el.style.setProperty('--dr',(dir*rnd(45,95))+'deg');
+    ov.append(el);
+    setTimeout(()=>{if(el.parentNode)el.classList.add('in')},idx*65+30);
+  });
+}
+
 function reset(){
   clearAll();
   lane=prevLane=1;px=py=vy=rollT=dist=score=coinN=inv=0;
@@ -33,6 +79,7 @@ function reset(){
   jumpBuf=rollBuf=coyoteT=stumbleT=combo=comboT=coinStreak=coinStreakT=jetCoinT=0;
   squash=camBump=hornCD=warnT=0;beatBest=best<=0;
   rage=0;rageMax=8;rageVis=0;rageCD=rnd(18,28);
+  windT=0;windMax=4;windCD=rnd(22,34);windDropping=false;clearPovLeaves(false);
   wasAir=false;jetLane=1;nextMile=250;
   cpMode=false;lvl=0;soalBenar=0;
   scheduleCP(0,0);
@@ -212,13 +259,17 @@ function hud(){
   }
   const active=Object.keys(pw).filter(k=>pw[k]>0);
   const pwEl=$('pw');
-  if(!active.length&&!(rage>0)){
+  if(!active.length&&!(rage>0)&&!(windT>0)){
     if(pwEl.innerHTML)pwEl.innerHTML='';
   }else{
     let html='';
     if(rage>0){
       const rpct=Math.max(0,Math.min(100,rage/Math.max(1,rageMax)*100));
       html+='<span class="pill rage">🔥 Murka '+Math.ceil(rage)+'s<i style="width:'+rpct+'%;background:#ff3d00"></i></span>';
+    }
+    if(windT>0){
+      const wpct=Math.max(0,Math.min(100,windT/Math.max(1,windMax)*100));
+      html+='<span class="pill wind">🍃 Angin '+Math.ceil(windT)+'s<i style="width:'+wpct+'%;background:#66bb6a"></i></span>';
     }
     html+=active.map(k=>{
       const pct=Math.max(0,Math.min(100,pw[k]/IT[k].t*100));
@@ -301,6 +352,42 @@ function update(dt){
       shake=Math.max(shake,.4);
       toast('🔥 PULISI NESU! Ati-ati aja kesenggol!');
       popText('🔥 PULISI MURKA!','#ff5722');
+    }
+  }
+
+  /* v23: Angin kencang + daun menutupi POV selama beberapa detik */
+  if(windT>0){
+    windT-=dt;
+    if(windT<=.7&&!windDropping){
+      windDropping=true;
+      clearPovLeaves(true);
+    }
+    if(windT<=0){
+      windT=0;
+      windCD=Math.max(16,rnd(26,40)-lvl*2);
+      const wPts=40*(pw.x2>0?2:1);
+      score+=wPts;
+      popText('🍃 ANGIN LIWAT! +'+wPts,'#a5d6a7');
+    }
+  }else if(pw.jet<=0&&inv<=0&&dist>120){
+    windCD-=dt;
+    if(windCD<=0){
+      if(pw.shd>0){
+        windCD=rnd(18,28);
+        SFX.wind();
+        toast('🛡️ Perisai Keris nangkis godhong angin!');
+        popText('🛡️ KEBAL ANGIN!','#40c4ff');
+      }else{
+        windDir=Math.random()<.5?1:-1;
+        windMax=windT=SET.motion?rnd(3.6,4.8):2.8;
+        windDropping=false;
+        spawnPovLeaves(windDir);
+        SFX.wind();
+        setTimeout(()=>{if(state==='play'&&windT>0)SFX.leafSplat()},160);
+        buzz([20,20,30]);
+        toast('🍃 Angin gedhe! Godhong nutupi layar!');
+        popText('🍃 ANGIN KENCENG!','#a5d6a7');
+      }
     }
   }
 
@@ -504,9 +591,9 @@ function update(dt){
 }
 
 /* ===== Tabrakan & kuis (TIDAK DIUBAH sistem soalnya) ===== */
-function crash(){state='quiz';rage=0;SFX.hit();buzz([80,40,100]);shake=.7;SET.motion&&$('flash').animate([{opacity:.75},{opacity:0}],{duration:700});const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');P.rotation.x=-1.35;P.position.y=.4;P.visible=true;
+function crash(){state='quiz';rage=0;windT=0;clearPovLeaves(false);SFX.hit();buzz([80,40,100]);shake=.7;SET.motion&&$('flash').animate([{opacity:.75},{opacity:0}],{duration:700});const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');P.rotation.x=-1.35;P.position.y=.4;P.visible=true;
 setTimeout(()=>{if(revives>0)showQuiz();else over()},750)}
-function cpQuiz(){state='quiz';cpMode=true;rage=0;const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');SFX.ok();toast('📍 Pos Soal!');shake=.2;setTimeout(showQuiz,600)}
+function cpQuiz(){state='quiz';cpMode=true;rage=0;windT=0;clearPovLeaves(false);const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');SFX.ok();toast('📍 Pos Soal!');shake=.2;setTimeout(showQuiz,600)}
 let BANK=[],curKey=0,recent=[];
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const f=t.split(/\r?\n/)[0],d=(f.match(/;/g)||[]).length>(f.match(/,/g)||[]).length?';':',',rows=[];let r=[],c='',q=false;
 for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}
@@ -524,7 +611,7 @@ quizOpen=true;$('quiz').classList.add('on')}
 function mark(){[...$('opts').children].forEach(b=>{b.disabled=true;if(+b.dataset.k===curKey)b.classList.add('good')})}
 function answer(k,b){if(!quizOpen)return;quizOpen=false;mark();if(k===curKey){soalBenar++;SFX.ok();toast('Leres! Bener banget! \ud83c\udf89');setTimeout(revive,1000)}else{b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah \ud83d\ude22');setTimeout(over,1800)}}
 function revive(){$('quiz').classList.remove('on');jumpBuf=rollBuf=stumbleT=0;if(cpMode){cpMode=false;lvl++;theme(lvl);clearAhead();inv=3;scheduleCP(dist,lvl);SFX.levelUp();SFX.firework();buzz([25,25,50]);const bn=THEMES[biomeCur].name;popText('⬆️ LV '+(lvl+1)+' · '+bn,'#ffe14d');toast('⬆️ Level '+(lvl+1)+' ('+bn+') · Pos Soal ±'+Math.round(cpAt-dist)+' m');FX.firework(px-3,6.5,-14,0xffe14d);setTimeout(()=>FX.firework(px+3.2,7.2,-18,0xff5252),180);setTimeout(()=>FX.firework(px,8.0,-22,0x40c4ff),360)}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
-function over(){state='over';submitScore();$('oQ').textContent=soalBenar;quizOpen=false;$('quiz').classList.remove('on');$('hud').style.display='none';const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('bsj_best',s)}catch(e){}}
+function over(){state='over';windT=0;clearPovLeaves(false);submitScore();$('oQ').textContent=soalBenar;quizOpen=false;$('quiz').classList.remove('on');$('hud').style.display='none';const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('bsj_best',s)}catch(e){}}
 $('oS').textContent=s;$('oC').textContent=coinN;$('oD').textContent=Math.floor(dist);$('oB').textContent=best;$('bestS').textContent=best;$('over').classList.add('on')}
 function tickQuiz(dt){if(!quizOpen)return;quizT-=dt;$('tbar').firstChild.style.width=Math.max(0,quizT/quizMax*100)+'%';$('tbar').firstChild.style.background=quizT<4?'#e53935':'#43a047';
 if(quizT<=0){quizOpen=false;mark();SFX.bad();toast('Waktu habis! ⏰');setTimeout(over,1800)}}

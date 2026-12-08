@@ -62,9 +62,13 @@ function loop(t){
   clouds.forEach(c=>{c.position.x+=dt*1.2;if(c.position.x>130)c.position.x=-130});
   if(state!=='pause')police(dt);
   if(state!=='play'){
-    const rv=$('rageV'),wn=$('warn');
+    const rv=$('rageV'),wn=$('warn'),lo=$('leafOv');
     if(rv)rv.classList.remove('on');
     if(wn)wn.classList.remove('on');
+    if(lo)lo.style.display='none';
+  }else{
+    const lo=$('leafOv');
+    if(lo&&lo.style.display)lo.style.display='';
   }
 
   /* Dynamic Camera */

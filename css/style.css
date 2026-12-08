@@ -118,4 +118,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 #warn.on{opacity:1;transform:translate(-50%,0) scale(1)}
 .calm #rageV,.calm #warn{transition:none!important}
 .calm #rageV{display:none}
-
+/* ===== v23: Angin & Daun Menutupi POV ===== */
+#leafOv{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.pov-leaf{position:absolute;width:var(--w,170px);height:auto;opacity:0;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.38));
+  transform:translate(var(--sx,-40vw),var(--sy,-20vh)) rotate(var(--r0,-45deg)) scale(1.45);
+  transition:transform .24s cubic-bezier(.15,1.25,.35,1),opacity .2s}
+.pov-leaf.in{opacity:.93;transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(1);
+  animation:leafFlutter 1.4s ease-in-out infinite alternate}
+.pov-leaf.drop{opacity:0;animation:none;
+  transform:translate(calc(-50% + var(--dx,26vw)),calc(-50% + 42vh)) rotate(calc(var(--r,0deg) + var(--dr,65deg))) scale(.82);
+  transition:transform .62s ease-in,opacity .52s ease-in}
+@keyframes leafFlutter{
+  from{transform:translate(-50%,-50%) rotate(calc(var(--r,0deg) - 3deg)) scale(1)}
+  to{transform:translate(-50%,-49%) rotate(calc(var(--r,0deg) + 3deg)) scale(1.03)}
+}
+#pw .pill.wind{border-color:#66bb6a;background:rgba(16,52,24,.88);color:#c8e6c9;box-shadow:0 0 10px rgba(102,187,106,.55)}
+.calm .pov-leaf.in{opacity:.72;animation:none!important}
