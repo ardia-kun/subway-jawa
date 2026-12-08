@@ -65,7 +65,10 @@ const SFX={
   horn(){tone(392,.32,'square',.07,380);tone(494,.32,'square',.06,480);tone(392,.26,'square',.06,370,.38);tone(494,.26,'square',.05,470,.38)},
   rage(){tone(110,.6,'sawtooth',.18,70);tone(165,.5,'square',.1,90,.05);tone(880,.25,'triangle',.06,440,.1)},
   rageEnd(){tone(330,.12,'triangle',.12,520);tone(520,.16,'triangle',.11,780,.08)},
-  record(){[784,988,1175,1568].forEach((f,i)=>tone(f,.15,'square',.08,f,i*.08));tone(1568,.4,'triangle',.1,1580,.32)}
+  record(){[784,988,1175,1568].forEach((f,i)=>tone(f,.15,'square',.08,f,i*.08));tone(1568,.4,'triangle',.1,1580,.32)},
+  /* v22: Lonceng Andong & Kembang Api */
+  bell(){tone(1480,.14,'sine',.1,1460);tone(2220,.12,'triangle',.06,2180,.02);tone(1480,.16,'sine',.1,1460,.18);tone(2220,.14,'triangle',.06,2180,.2)},
+  firework(){tone(220,.22,'sawtooth',.08,780);tone(120,.26,'triangle',.14,45,.2);[1047,1319,1568,1976].forEach((f,i)=>tone(f,.16,'sine',.07,f*.85,.22+i*.04))}
 };
 /* Getar HP (hanya bila efek obah aktif) */
 function buzz(p){try{if(SET.motion&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}

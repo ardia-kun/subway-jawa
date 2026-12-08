@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#64b5f6"/>
+      <stop offset="100%" stop-color="#ffe082"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff176"/>
+      <stop offset="100%" stop-color="#ff8f00"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <!-- Sun -->
+  <circle cx="386" cy="126" r="56" fill="#ffe14d" opacity="0.9"/>
+  <!-- Gunungan silhouette -->
+  <path d="M256 64 C290 140 364 212 372 308 L340 356 L172 356 L140 308 C148 212 222 140 256 64 Z" fill="#5d3a1a" stroke="#ffe082" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 106 C280 162 326 218 332 296 L310 330 L202 330 L180 296 C186 218 232 162 256 106 Z" fill="url(#gold)"/>
+  <circle cx="256" cy="236" r="28" fill="#c62828" stroke="#5d3a1a" stroke-width="8"/>
+  <!-- Railway track -->
+  <path d="M84 512 L196 356 L316 356 L428 512 Z" fill="#6d645b"/>
+  <path d="M126 512 L214 356 M386 512 L298 356" stroke="#eceff1" stroke-width="14" stroke-linecap="round"/>
+  <path d="M168 410 H344 M144 452 H368 M120 494 H392" stroke="#4e342e" stroke-width="14" stroke-linecap="round"/>
+</svg>

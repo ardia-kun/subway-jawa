@@ -1,0 +1,20 @@
+{
+  "name": "Mlayu Basa Jawa — Dipikir Karo Mlayu",
+  "short_name": "Mlayu Jawa",
+  "description": "Game lari 3D sambil belajar Basa Jawa dengan nuansa budaya Jawa.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#8fd2f5",
+  "background_color": "#8fd2f5",
+  "lang": "jv",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

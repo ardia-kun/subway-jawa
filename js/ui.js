@@ -33,6 +33,29 @@ addEventListener('keydown',e=>{const k=e.key;
  if((k==='p'||k==='P')&&!e.target.matches('input,textarea')){if(state==='play')pauseGame();else if(state==='pause'&&!$('set').classList.contains('on'))resumeGame();return}
  if(state==='quiz'&&quizOpen&&k.length===1){const n='1234'.indexOf(k)>=0?'1234'.indexOf(k):'abcd'.indexOf(k.toLowerCase());if(n>=0){const b=$('opts').children[n];if(b)b.click()}}});
 
+/* --- PWA Offline & Tombol Instal --- */
+let deferredInstall=null;
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredInstall=e;
+  const bi=$('bInstall');if(bi)bi.hidden=false;
+});
+addEventListener('appinstalled',()=>{
+  deferredInstall=null;
+  const bi=$('bInstall');if(bi)bi.hidden=true;
+  toast('📲 Aplikasi wis diinstal!');
+});
+if($('bInstall'))$('bInstall').onclick=async()=>{
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  try{await deferredInstall.userChoice}catch(e){}
+  deferredInstall=null;
+  $('bInstall').hidden=true;
+};
+
 /* --- Mulai --- */
 addEventListener('pointerdown',startMusic,{once:true});addEventListener('keydown',startMusic,{once:true});
 applySet();setQ(qI);renderSet();

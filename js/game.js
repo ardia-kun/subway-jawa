@@ -40,7 +40,7 @@ function reset(){
   const rv=$('rageV'),wn=$('warn');
   if(rv)rv.classList.remove('on');
   if(wn)wn.classList.remove('on');
-  if(gate){S.remove(gate);gate=null}
+  gate.visible=false;gate.userData.t=0;
   for(const k in pw)pw[k]=0;
 }
 
@@ -314,12 +314,12 @@ function update(dt){
     }
   }
 
-  /* Checkpoint Pos Soal Gate */
-  if(dist>=nextCP){nextCP=1e9;gate=mkGate();gate.position.z=-120;S.add(gate)}
-  if(gate){
+  /* Checkpoint Pos Soal Gate (singleton reused) */
+  if(dist>=nextCP){nextCP=1e9;gate.position.z=-120;gate.userData.t=0;gate.visible=true}
+  if(gate.visible){
     gate.position.z+=d;
     if(!gate.userData.t&&gate.position.z>=0){gate.userData.t=1;cpQuiz();return}
-    if(gate.position.z>25){S.remove(gate);gate=null}
+    if(gate.position.z>25)gate.visible=false;
   }
 
   rowT-=d;
@@ -389,15 +389,15 @@ function update(dt){
   for(let i=obs.length-1;i>=0;i--){
     const o=obs[i],p=o.m.position;
     p.z+=(speed+o.vz*slowMul)*dt;
-    if(p.z>16+o.hd){S.remove(o.m);obs.splice(i,1);continue}
+    if(p.z>16+o.hd){releaseObs(o);obs.splice(i,1);continue}
 
-    /* Telegraph oncoming moving trains/carts */
+    /* Telegraph oncoming moving trains/carts/andong */
     if(!o.horn&&o.vz>0&&p.z>-72&&p.z<-22&&Math.abs(p.x-LX[lane])<1.5){
       o.horn=true;
       const wn=$('warn');
-      if(wn)wn.textContent=o.t==='mtrain'?'⚠️ SEPUR CEPET!':'⚠️ GEROBAK!';
+      if(wn)wn.textContent=o.t==='mtrain'?'⚠️ SEPUR CEPET!':o.t==='andong'?'⚠️ ANDONG!':'⚠️ GEROBAK!';
       warnT=.9;
-      if(hornCD<=0){SFX.horn();hornCD=2.5}
+      if(hornCD<=0){if(o.t==='andong')SFX.bell();else SFX.horn();hornCD=2.5}
     }
 
     /* Near-miss detection when cleanly clearing low/drum/barrier/cart/high/gapura obstacles */
@@ -425,8 +425,8 @@ function update(dt){
     }
 
     if(inv<=0&&pw.jet<=0&&Math.abs(p.z)<o.hd+.35+speed*dt*.48&&Math.abs(p.x-px)<o.hw+.18&&py<o.y1&&py+ph>o.y0){
-      /* Glancing side-bump on train while switching lanes = Stumble! */
-      const isSideBump=(o.t==='train'||o.t==='mtrain'||o.t==='short')&&Math.abs(px-LX[lane])>.42&&lane!==prevLane&&p.z>-o.hd+.6;
+      /* Glancing side-bump on train/andong while switching lanes = Stumble! */
+      const isSideBump=(o.t==='train'||o.t==='mtrain'||o.t==='short'||o.t==='andong')&&Math.abs(px-LX[lane])>.42&&lane!==prevLane&&p.z>-o.hd+.6;
       if(isSideBump&&stumbleT<=0){
         lane=prevLane;
         stumbleT=4.0;
@@ -444,7 +444,7 @@ function update(dt){
     }
   }
 
-  /* Coins collection */
+  /* Coins collection (pooled) */
   for(let i=coins.length-1;i>=0;i--){
     const c=coins[i];
     c.position.z+=d;
@@ -455,10 +455,10 @@ function update(dt){
       c.position.y+=(py+1.0-c.position.y)*k;
       c.position.z+=(0-c.position.z)*k;
     }
-    if(c.position.z>8){S.remove(c);coins.splice(i,1);continue}
+    if(c.position.z>8){releaseCoin(c);coins.splice(i,1);continue}
     if(Math.abs(c.position.z)<.95&&Math.abs(c.position.x-px)<.95&&(pw.jet>0||Math.abs(c.position.y-(py+ph/2))<1.35)){
       FX.coin(c.position.x,c.position.y,c.position.z);
-      S.remove(c);coins.splice(i,1);
+      releaseCoin(c);coins.splice(i,1);
       coinN++;
       coinStreak++;coinStreakT=.9;
       score+=pw.x2>0?20:10;
@@ -466,18 +466,18 @@ function update(dt){
     }
   }
 
-  /* Power-up Items collection */
+  /* Power-up Items collection (pooled) */
   const nowS=performance.now()*.003;
   for(let i=items.length-1;i>=0;i--){
     const c=items[i];
     c.position.z+=d;
     c.rotation.y+=dt*3.2;
     c.position.y=c.userData.baseY+Math.sin(nowS+c.userData.ph)*.2;
-    if(c.position.z>8){S.remove(c);items.splice(i,1);continue}
+    if(c.position.z>8){releaseItem(c);items.splice(i,1);continue}
     if(Math.abs(c.position.z)<1.15&&Math.abs(c.position.x-px)<1.05&&(pw.jet>0||Math.abs(c.position.y-(py+ph/2))<1.45)){
       const k=c.userData.k;
       FX.item(c.position.x,c.position.y,c.position.z,IT[k].c);
-      S.remove(c);items.splice(i,1);
+      releaseItem(c);items.splice(i,1);
       if(k==='cbg'){
         const bonus=pw.x2>0?50:25;
         coinN+=25;
@@ -523,7 +523,7 @@ const box=$('opts');box.innerHTML='';ord.forEach((oi,k)=>{const b=document.creat
 quizOpen=true;$('quiz').classList.add('on')}
 function mark(){[...$('opts').children].forEach(b=>{b.disabled=true;if(+b.dataset.k===curKey)b.classList.add('good')})}
 function answer(k,b){if(!quizOpen)return;quizOpen=false;mark();if(k===curKey){soalBenar++;SFX.ok();toast('Leres! Bener banget! \ud83c\udf89');setTimeout(revive,1000)}else{b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah \ud83d\ude22');setTimeout(over,1800)}}
-function revive(){$('quiz').classList.remove('on');jumpBuf=rollBuf=stumbleT=0;if(cpMode){cpMode=false;lvl++;theme(lvl);clearAhead();inv=3;scheduleCP(dist,lvl);SFX.levelUp();buzz([25,25,50]);popText('⬆️ LEVEL '+(lvl+1)+'!','#ffe14d');toast('⬆️ Level '+(lvl+1)+'! Pos Soal sabanjure ±'+Math.round(cpAt-dist)+' m')}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
+function revive(){$('quiz').classList.remove('on');jumpBuf=rollBuf=stumbleT=0;if(cpMode){cpMode=false;lvl++;theme(lvl);clearAhead();inv=3;scheduleCP(dist,lvl);SFX.levelUp();SFX.firework();buzz([25,25,50]);const bn=THEMES[biomeCur].name;popText('⬆️ LV '+(lvl+1)+' · '+bn,'#ffe14d');toast('⬆️ Level '+(lvl+1)+' ('+bn+') · Pos Soal ±'+Math.round(cpAt-dist)+' m');FX.firework(px-3,6.5,-14,0xffe14d);setTimeout(()=>FX.firework(px+3.2,7.2,-18,0xff5252),180);setTimeout(()=>FX.firework(px,8.0,-22,0x40c4ff),360)}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
 function over(){state='over';submitScore();$('oQ').textContent=soalBenar;quizOpen=false;$('quiz').classList.remove('on');$('hud').style.display='none';const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('bsj_best',s)}catch(e){}}
 $('oS').textContent=s;$('oC').textContent=coinN;$('oD').textContent=Math.floor(dist);$('oB').textContent=best;$('bestS').textContent=best;$('over').classList.add('on')}
 function tickQuiz(dt){if(!quizOpen)return;quizT-=dt;$('tbar').firstChild.style.width=Math.max(0,quizT/quizMax*100)+'%';$('tbar').firstChild.style.background=quizT<4?'#e53935':'#43a047';

@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="jv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#8fd2f5"><title>Mlayu Basa Jawa</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/style.css?v=21"></head><body>
+<!DOCTYPE html><html lang="jv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#8fd2f5"><title>Mlayu Basa Jawa</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="css/style.css?v=22"></head><body>
 <canvas id="c" role="img" aria-label="Area dolanan 3D"></canvas><div id="flash"></div><div id="rageV" aria-hidden="true"></div><div id="pop" aria-hidden="true"></div><div id="warn" aria-hidden="true"></div><div id="toast" role="status" aria-live="polite"></div><button class="b s" id="mute" aria-label="Swara musik urip/mati" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:20;margin:0">🎵</button>
 <div id="hud"><div class="r"><div>⭐ <span id="sc">0</span><small id="dm">0 m</small></div><div style="text-align:center">🪙 <span id="cn">0</span></div><div style="text-align:right"><span id="hr"></span><small>Kasempatan</small></div></div><div id="cpBar" aria-hidden="true"><i></i></div><div id="pw"></div></div>
 
 <div class="ov on" id="menu" role="dialog" aria-label="Menu utama"><div class="card"><h1>DIPIKIR KARO MLAYU</h1><p><b>Mlayu lan Sinau!</b></p>
 <p class="hint">Mlayu ing ril, nglumpukake dhuwit. Nabrak = njawab pitakon Basa Jawa supaya bisa urip maneh!</p>
 <div style="text-align:left"><input id="pN" maxlength="40" placeholder="Jeneng Jangkepmu" autocomplete="name"><input id="pK" maxlength="15" placeholder="Kelas / No. Absen (up. VII-A / 12)"></div><div class="hint">Soal: <select id="pkSel" style="width:auto"><option>Kabeh</option></select></div>
-<button class="b g" id="bPlay">▶ Mulai Dolanan</button><br><button class="b s" id="bLb">🏆 Papan Peringkat</button><button class="b s" id="bQ">⚙️ Kualitas</button><button class="b s" id="bKos">👕 Kostum</button><button class="b s" id="bSet">♿ Setelan</button>
-<p class="hint">Jawab soal: tutul pilihan, utawa pencet 1–4 / A–D · Ngaso: P / Esc<br>⬅️➡️ / A D: ngalih jalur · ⬆️ / W / Spasi: mlumpat · ⬇️ / S: ngglundhung<br>Ing HP: geser layar menyang ngendi wae<br>Pos Soal 📍 metu kanthi jarak acak (saya dhuwur level, saya adoh) · menek undhak-undhakan kanggo mlayu ing payon sepur · Jupuk 🧲 👟 ⚡ 🚀 🛡️ 🛹 ⏳ 💰 · Ati-ati gerobak angkringan 🛒 lan Pulisi Nesu 🔥<br>Biji paling dhuwur: <b id="bestS">0</b><br>Versi <span id="ver"></span></p></div></div>
+<button class="b g" id="bPlay">▶ Mulai Dolanan</button><br><button class="b s" id="bLb">🏆 Papan Peringkat</button><button class="b s" id="bQ">⚙️ Kualitas</button><button class="b s" id="bKos">👕 Kostum</button><button class="b s" id="bSet">♿ Setelan</button><button class="b s" id="bInstall" hidden>📲 Instal App</button>
+<p class="hint">Jawab soal: tutul pilihan, utawa pencet 1–4 / A–D · Ngaso: P / Esc<br>⬅️➡️ / A D: ngalih jalur · ⬆️ / W / Spasi: mlumpat · ⬇️ / S: ngglundhung<br>Ing HP: geser layar menyang ngendi wae<br>Pos Soal 📍 kanthi gerbang Gunungan metu kanthi jarak acak · 4 Bioma Jawa (Sawah, Candi, Pasar Malam, Keraton) · Jupuk 🧲 👟 ⚡ 🚀 🛡️ 🛹 ⏳ 💰 · Ati-ati gerobak 🛒, andong 🐎, lan Pulisi Nesu 🔥<br>Biji paling dhuwur: <b id="bestS">0</b><br>Versi <span id="ver"></span></p></div></div>
 
 <div class="ov" id="quiz" role="dialog" aria-live="polite"><div class="card"><h2>💥 Nabrak! Wangsuli supaya tangi maneh</h2><div id="tbar"><i></i></div><div class="hint" id="qch"></div><div id="qtext"></div><div id="opts"></div></div></div>
 
@@ -29,7 +29,7 @@
 <script>
 /* Loader: three.js (dengan cadangan CDN) lalu modul js/ berurutan. Naikkan BUILD tiap rilis agar cache browser ikut diperbarui. */
 (function(){
-var BUILD='21',V='?v='+BUILD,
+var BUILD='22',V='?v='+BUILD,
 T=["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js","https://unpkg.com/three@0.128.0/build/three.min.js","three.min.js"],
 M=['config','core','audio','engine','game','loop','leaderboard','ui'],
 $=function(i){return document.getElementById(i)};
