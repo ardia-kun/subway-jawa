@@ -976,9 +976,11 @@ function police(dt){
 /* ===== Rintangan (Trains, Barriers, Drums) ===== */
 const TC=[0xe53935,0x1e88e5,0xfb8c00,0x43a047,0x8e24aa,0x00acc1,0xfdd835,0xec407a,0x6d4c41,0x00897b,0x5e35b1,0xff7043];
 const rampMat=new THREE.MeshToonMaterial({map:rampTex,gradientMap:gm});
-function mkTrain(L=40,moving=false,withRamp=false){
+/* Panjang kereta (unit dunia). 60 = 3 gerbong; ubah angka ini untuk memanjang/memendekkan SEMUA kereta (hitbox, rampa, koin ikut menyesuaikan) */
+const TRAIN_L=60,TRAIN_H=TRAIN_L/2;
+function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
   const g=new THREE.Group(),c=pick(TC),a=pick(TC.filter(x=>x!==c));
-  const cars=L>20?[-10.25,10.25]:[0],cl=L>20?19.5:L-.5,fz=L/2;
+  const nc=L>20?Math.max(2,Math.round(L/20)):1,cars=Array.from({length:nc},(_,i)=>(i-(nc-1)/2)*20.5),cl=L>20?19.5:L-.5,fz=L/2;
   cars.forEach(z=>{
     g.add(
       mesh(B(2.8,3.95,cl),M(c),0,2.02,z),
@@ -993,7 +995,7 @@ function mkTrain(L=40,moving=false,withRamp=false){
       mesh(B(2.5,.45,cl*.86),M(0x263238),0,.25,z,false)
     );
   });
-  if(L>20)g.add(mesh(B(1.85,2.4,1.25),M(0x222222),0,1.8,0,false));
+  for(let i=0;i<nc-1;i++)g.add(mesh(B(1.85,2.4,1.25),M(0x222222),0,1.8,(i+.5-(nc-1)/2)*20.5,false));
   /* Front windshield & glowing headlights */
   g.add(
     mesh(B(2.25,1.2,.06),M(0x1a2b44),0,3.02,fz+.04,false),
@@ -1009,7 +1011,7 @@ function mkTrain(L=40,moving=false,withRamp=false){
     g.userData.beacon=beacon;
   }
   if(withRamp){
-    const rp=mesh(B(2.85,.32,10.8),rampMat,0,1.88,25,false);
+    const rp=mesh(B(2.85,.32,10.8),rampMat,0,1.88,fz+5,false);
     rp.rotation.x=.38;
     g.add(rp);
   }
@@ -1152,8 +1154,8 @@ function acquireObsMesh(t){
     return m;
   }
   let m;
-  if(t==='train')m=mkTrain(40,false,true);
-  else if(t==='mtrain')m=mkTrain(40,true,false);
+  if(t==='train')m=mkTrain(TRAIN_L,false,true);
+  else if(t==='mtrain')m=mkTrain(TRAIN_L,true,false);
   else if(t==='short')m=mkTrain(10,false,false);
   else if(t==='drum')m=mkDrum();
   else if(t==='barrier')m=mkBarrier();
@@ -1174,7 +1176,7 @@ function addObs(t,l,z){
   const m=acquireObsMesh(t);
   let o;
   if(t==='train'||t==='mtrain'){
-    o={t,hw:1.4,hd:20,y0:0,y1:t==='mtrain'?3.95:3.0,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',nm:false,horn:false};
+    o={t,hw:1.4,hd:TRAIN_H,y0:0,y1:t==='mtrain'?3.95:3.0,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',nm:false,horn:false};
   }else if(t==='short'){
     o={t,hw:1.4,hd:5,y0:0,y1:3.6,vz:0,nm:false,horn:false};
   }else if(t==='drum'){
@@ -1192,14 +1194,14 @@ function addObs(t,l,z){
   }else{
     o={t,hw:1.58,hd:.25,y0:1.22,y1:2.05,vz:0,nm:false,horn:false};
   }
-  if(t==='train'||t==='mtrain')z-=20;
+  if(t==='train'||t==='mtrain')z-=TRAIN_H;
   if(t==='short')z-=5;
   if(t==='andong')z-=3;
   m.position.set(LX[l],0,z);
   o.m=m;
   obs.push(o);
   if(t==='train'){
-    for(let i=-7;i<=7;i++)addCoin(l,z+i*2.6,5.0);
+    const K=Math.floor((TRAIN_H-1.8)/2.6);for(let i=-K;i<=K;i++)addCoin(l,z+i*2.6,5.0);
   }
 }
 
@@ -1209,9 +1211,9 @@ function gAt(x,z,y){
     if(!o.ramp)continue;
     const p=o.m.position;
     if(Math.abs(p.x-x)>=1.38)continue;
-    const zf=p.z+20-z;
+    const zf=p.z+TRAIN_H-z;
     if(zf<=0&&zf>=-10.2)g=Math.max(g,4.1*(zf+10.2)/10.2);
-    else if(zf>0&&p.z-20-z<=0&&y>=2.9)g=4.1;
+    else if(zf>0&&p.z-TRAIN_H-z<=0&&y>=2.9)g=4.1;
   }
   return g;
 }
@@ -1320,7 +1322,7 @@ function spawnPattern(Z){
   const sp=typeof speed==='number'?speed:30;
   const gap=Math.max(20,sp*.82+4);
   const ls=[0,1,2].sort(()=>Math.random()-.5);
-  const kinds=['zig','jr','wall','rush','ramp'];
+  const kinds=['zig','jr','wall','rush','ramp','pass','pass','pass'];
   const kind=pick(kinds);
   let len=0;
   if(kind==='zig'){
@@ -1340,7 +1342,7 @@ function spawnPattern(Z){
     addObs(lvl>0&&Math.random()<.5?'gapura':'high',a,Z-g2);guideCoins('high',a,Z-g2);
     addObs('train',b,Z+6);
     addObs('drum',c,Z-g2*.5);guideCoins('drum',c,Z-g2*.5);
-    len=g2+40;
+    len=g2+TRAIN_L;
   }else if(kind==='wall'){
     /* Tembok campuran 3 jalur: pilih lompat atau ngglundhung */
     const rows=lvl===0?1:2;
@@ -1349,19 +1351,26 @@ function spawnPattern(Z){
       set.forEach((t,l)=>{addObs(t,l,z);if(Math.random()<.5)guideCoins(t,l,z)});
     }
     len=rows*gap*1.15;
+  }else if(kind==='pass'){
+    /* Dua sepur melintas bergantian di dua jalur; satu jalur selalu bebas (berkoin) */
+    const a=ls[0],b=ls[1],c=ls[2],rel=(sp+26+lvl*3)/Math.max(1,sp),dz=Math.round(gap*1.1*rel);
+    addObs('mtrain',a,Z);
+    addObs('mtrain',b,Z-dz);
+    for(let i=0;i<5;i++)addCoin(c,Z-i*2.2,1);
+    len=Math.round(dz*.5)+TRAIN_L;
   }else if(kind==='ramp'){
     /* Kereta ramp + item atap + jalur samping kombinasi lompat & slide */
     const a=ls[0],b=ls[1],c=ls[2];
     addObs('train',a,Z);
     if(Math.random()<.55){
       const keys=Object.keys(IT),pool=lvl===0?keys.filter(k=>k!=='slw'):keys;
-      addItem(pick(pool),a,Z-20,5.6);
+      addItem(pick(pool),a,Z-TRAIN_H,5.6);
     }
     addObs('low',b,Z);guideCoins('low',b,Z);
     addObs('gapura',b,Z-gap);guideCoins('gapura',b,Z-gap);
     if(Math.random()<.5)addObs('cart',c,Z-14);
     else{addObs('drum',c,Z-gap*.5);guideCoins('drum',c,Z-gap*.5)}
-    len=Math.max(gap,40);
+    len=Math.max(gap,TRAIN_L);
   }else{
     /* Andong / Gerobak meluncur + palang di jalur lain */
     const a=ls[0],b=ls[1],c=ls[2];
@@ -1387,11 +1396,11 @@ function spawnRow(){
       const m0=.20+Math.min(.12,lvl*.03);
       /* Di Bioma Pasar Malam (biomeCur===2), gerobak angkringan & andong lebih ramai */
       const cartBonus=biomeCur===2?.08:0;
-      let t=r<.1?'train':r<m0?'mtrain':r<m0+.07?'short':r<m0+.15+cartBonus?'cart':r<m0+.23+cartBonus?'andong':r<m0+.32?'gapura':r<m0+.40?'drum':r<m0+.49?'barrier':r<m0+.58?'low':'high';
+      let t=r<.05?'train':r<m0?'mtrain':r<m0+.04?'short':r<m0+.12+cartBonus?'cart':r<m0+.20+cartBonus?'andong':r<m0+.29?'gapura':r<m0+.37?'drum':r<m0+.46?'barrier':r<m0+.55?'low':'high';
       if((t==='mtrain'||t==='cart'||t==='andong')&&obs.some(o=>Math.abs(o.m.position.x-LX[l])<.5&&(o.vz===0?o.m.position.z>Z-50:o.m.position.z<-60)))t=pick(['low','high']);
       addObs(t,l,Z);
       placed.push([t,l]);
-      busy[l]=t==='train'?50:t==='mtrain'?42:t==='andong'?30:t==='short'?20:t==='cart'?24:10;
+      busy[l]=t==='train'?10+TRAIN_L:t==='mtrain'?2+TRAIN_L:t==='andong'?30:t==='short'?20:t==='cart'?24:10;
       /* Guide coins over low barriers/drums and under high barriers! */
       if(t!=='cart'&&t!=='andong'&&Math.random()<.45)guideCoins(t,l,Z);
     }
@@ -1410,7 +1419,7 @@ function spawnRow(){
     const k=pick(pool);
     if(placed.length&&Math.random()<.65){
       const [t,l]=pick(placed);
-      if(t==='train')addItem(k,l,Z-20,5.6);
+      if(t==='train')addItem(k,l,Z-TRAIN_H,5.6);
       else if(t==='low')addItem(k,l,Z,2.8);
       else if(t==='high'||t==='gapura')addItem(k,l,Z,.85);
       else addItem(k,l,Z+14,1.55);

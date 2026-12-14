@@ -495,7 +495,7 @@ function update(dt){
     if(p.z>16+o.hd){releaseObs(o);obs.splice(i,1);continue}
 
     /* Telegraph oncoming moving trains/carts/andong */
-    if(!o.horn&&o.vz>0&&p.z>-72&&p.z<-22&&Math.abs(p.x-LX[lane])<1.5){
+    if(!o.horn&&o.vz>0&&p.z+(o.t==='mtrain'?o.hd-20:0)>-72&&p.z+(o.t==='mtrain'?o.hd-20:0)<-22&&Math.abs(p.x-LX[lane])<1.5){
       o.horn=true;
       const wn=$('warn');
       if(wn)wn.textContent=o.t==='mtrain'?'⚠️ SEPUR CEPET!':o.t==='andong'?'⚠️ ANDONG!':'⚠️ GEROBAK!';
