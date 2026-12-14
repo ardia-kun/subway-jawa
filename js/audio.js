@@ -38,6 +38,18 @@ const SFX={
   hit(){tone(180,.48,'sawtooth',.22,40);tone(90,.38,'square',.2,30)},
   stumble(){tone(210,.16,'sawtooth',.16,95);tone(130,.14,'triangle',.14,70,.05)},
   nearMiss(){tone(740,.08,'triangle',.11,1110);tone(1110,.12,'sine',.09,1480,.06)},
+  /* v25: desir kereta lewat (stereo sesuai jalur) & peluit polisi saat tabrakan */
+  whoosh(pan=0,v=.16){
+    if(!SET.sfx)return;const a=ac();if(!a)return;
+    if(!SFX._nb||SFX._nb.sampleRate!==a.sampleRate){const n=a.createBuffer(1,Math.floor(a.sampleRate*.6),a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SFX._nb=n}
+    const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;
+    s.buffer=SFX._nb;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(1800,t+.25);f.frequency.exponentialRampToValueAtTime(250,t+.55);
+    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.2);g.gain.exponentialRampToValueAtTime(.001,t+.58);
+    s.connect(f);f.connect(g);let out=g;
+    if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));g.connect(p);out=p}
+    out.connect(a.destination);s.start(t);s.stop(t+.6)
+  },
+  whistle(){tone(2300,.16,'triangle',.07,2650);tone(2650,.3,'triangle',.07,2300,.2)},
   powerup(){
     [523,659,784,1047,1319].forEach((f,i)=>tone(f,.13,'triangle',.15,f*1.04,i*.055));
   },

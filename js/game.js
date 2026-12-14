@@ -2,6 +2,7 @@
 /* ===== State ===== */
 let state='menu',lane=1,prevLane=1,px=0,py=0,vy=0,rollT=0,speed=30,dist=0,score=0,coinN=0,revives=3,inv=0,rowT=15,phase=0,shake=0,quizT=0,quizMax=15,quizOpen=false,lastQ=-1,curQ=null;
 let gnd=0,jumpBuf=0,rollBuf=0,coyoteT=0,wasAir=false,stumbleT=0,combo=0,comboT=0,coinStreak=0,coinStreakT=0,jetCoinT=0,jetLane=1,nextMile=250,slideDustT=0,boardSparkT=0;
+let soalStreak=0;
 let cpStart=0,squash=0,camBump=0,hornCD=0,warnT=0,beatBest=false;
 $('bestS').textContent=best;
 
@@ -94,7 +95,7 @@ function reset(){
   rage=0;rageMax=8;rageVis=0;rageCD=rnd(18,28);
   windT=0;windMax=4;windCD=rnd(22,34);windDropping=false;clearPovLeaves(false);
   wasAir=false;jetLane=1;nextMile=250;
-  cpMode=false;lvl=0;soalBenar=0;
+  cpMode=false;lvl=0;soalBenar=0;soalStreak=0;
   scheduleCP(0,0);
   theme(0);
   const rv=$('rageV'),wn=$('warn');
@@ -147,6 +148,7 @@ function roll(){
 addEventListener('keydown',e=>{
   if(state!=='play')return;
   const k=e.key;
+  if(e.repeat){if([' ','ArrowUp','ArrowDown'].includes(k))e.preventDefault();return}
   if(k==='ArrowLeft'||k==='a'||k==='A')mv(-1);
   else if(k==='ArrowRight'||k==='d'||k==='D')mv(1);
   else if(k==='ArrowUp'||k==='w'||k==='W'||k===' ')jump();
@@ -154,21 +156,22 @@ addEventListener('keydown',e=>{
   if([' ','ArrowUp','ArrowDown'].includes(k))e.preventDefault();
 });
 
-/* Instant responsive mobile swipe */
-let tx=null,ty=null,swiped=false;
+/* Instant responsive mobile swipe: dibaca saat jari bergerak; geser beruntun tanpa angkat jari juga terbaca */
+let tx=0,ty=0,tid=null;
 const cv=$('c');
-cv.addEventListener('touchstart',e=>{
-  tx=e.touches[0].clientX;ty=e.touches[0].clientY;swiped=false;ac();
-},{passive:true});
+function swipeDir(dx,dy,T){const ax=Math.abs(dx),ay=Math.abs(dy),m=Math.max(ax,ay),n=Math.min(ax,ay);if(m<T||(m<T*2&&m<n*1.35))return null;return ax>ay?(dx>0?'R':'L'):(dy<0?'U':'D')}
+cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];tid=t.identifier;tx=t.clientX;ty=t.clientY;ac()},{passive:true});
 cv.addEventListener('touchmove',e=>{
-  if(state!=='play'||tx===null||swiped)return;
-  const t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;
-  if(Math.max(Math.abs(dx),Math.abs(dy))<26)return;
-  swiped=true;
-  if(Math.abs(dx)>Math.abs(dy))mv(dx>0?1:-1);
-  else dy<0?jump():roll();
+  if(state!=='play'||tid===null)return;
+  for(const t of e.changedTouches){
+    if(t.identifier!==tid)continue;
+    const k=swipeDir(t.clientX-tx,t.clientY-ty,Math.max(18,Math.min(innerWidth,innerHeight)*.04));
+    if(k){tx=t.clientX;ty=t.clientY;if(k==='L')mv(-1);else if(k==='R')mv(1);else if(k==='U')jump();else roll()}
+  }
 },{passive:true});
-cv.addEventListener('touchend',()=>{tx=ty=null;swiped=false},{passive:true});
+const tEnd=e=>{for(const t of e.changedTouches)if(t.identifier===tid)tid=null};
+cv.addEventListener('touchend',tEnd,{passive:true});
+cv.addEventListener('touchcancel',tEnd,{passive:true});
 
 function pose(idle){
   const now=performance.now();
@@ -500,6 +503,9 @@ function update(dt){
       if(hornCD<=0){if(o.t==='andong')SFX.bell();else SFX.horn();hornCD=2.5}
     }
 
+    /* Desir angin saat kereta/gerobak panjang melintas di jalur sebelah */
+    if(!o.ww&&o.hd>=5&&p.z+o.hd>-2){o.ww=true;const dx=p.x-px;if(Math.abs(dx)>1.8&&Math.abs(dx)<5.2)SFX.whoosh(dx/5,o.vz>0?.2:.1)}
+
     /* Near-miss detection when cleanly clearing low/drum/barrier/cart/high/gapura obstacles */
     if(!o.nm&&pw.jet<=0&&p.z>o.hd+.2&&p.z<o.hd+3.5&&Math.abs(p.x-px)<1.2){
       const clearedOver=(o.t==='low'||o.t==='drum'||o.t==='barrier'||o.t==='cart')&&py>=o.y1-.1;
@@ -604,7 +610,7 @@ function update(dt){
 }
 
 /* ===== Tabrakan & kuis (TIDAK DIUBAH sistem soalnya) ===== */
-function crash(){state='quiz';rage=0;windT=0;clearPovLeaves(false);SFX.hit();buzz([80,40,100]);shake=.7;SET.motion&&$('flash').animate([{opacity:.75},{opacity:0}],{duration:700});const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');P.rotation.x=-1.35;P.position.y=.4;P.visible=true;
+function crash(){state='quiz';rage=0;windT=0;clearPovLeaves(false);SFX.hit();setTimeout(()=>SFX.whistle(),320);buzz([80,40,100]);shake=.7;SET.motion&&$('flash').animate([{opacity:.75},{opacity:0}],{duration:700});const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');P.rotation.x=-1.35;P.position.y=.4;P.visible=true;
 setTimeout(()=>{if(revives>0)showQuiz();else over()},750)}
 function cpQuiz(){state='quiz';cpMode=true;rage=0;windT=0;clearPovLeaves(false);const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');SFX.ok();toast('📍 Pos Soal!');shake=.2;setTimeout(showQuiz,600)}
 let BANK=[],curKey=0,recent=[];
@@ -622,8 +628,8 @@ $('qtext').textContent=x.q;$('qch').textContent=(cpMode?'\ud83d\udccd Pos Soal: 
 const box=$('opts');box.innerHTML='';ord.forEach((oi,k)=>{const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');n.textContent='ABCD'[k];s.textContent=x.o[oi];b.className='opt';b.dataset.k=k;b.append(n,s);b.onclick=()=>answer(k,b);box.append(b)});
 quizOpen=true;$('quiz').classList.add('on')}
 function mark(){[...$('opts').children].forEach(b=>{b.disabled=true;if(+b.dataset.k===curKey)b.classList.add('good')})}
-function answer(k,b){if(!quizOpen)return;quizOpen=false;mark();if(k===curKey){soalBenar++;SFX.ok();toast('Leres! Bener banget! \ud83c\udf89');setTimeout(revive,1000)}else{b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah \ud83d\ude22');setTimeout(over,1800)}}
-function revive(){$('quiz').classList.remove('on');jumpBuf=rollBuf=stumbleT=0;if(cpMode){cpMode=false;lvl++;theme(lvl);clearAhead();inv=3;scheduleCP(dist,lvl);SFX.levelUp();SFX.firework();buzz([25,25,50]);const bn=THEMES[biomeCur].name;popText('⬆️ LV '+(lvl+1)+' · '+bn,'#ffe14d');toast('⬆️ Level '+(lvl+1)+' ('+bn+') · Pos Soal ±'+Math.round(cpAt-dist)+' m');FX.firework(px-3,6.5,-14,0xffe14d);setTimeout(()=>FX.firework(px+3.2,7.2,-18,0xff5252),180);setTimeout(()=>FX.firework(px,8.0,-22,0x40c4ff),360)}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
+function answer(k,b){if(!quizOpen)return;quizOpen=false;mark();if(k===curKey){soalBenar++;soalStreak++;const bonus=Math.min(soalStreak,5)*25;score+=bonus;SFX.ok();toast(soalStreak>1?'Leres! \ud83d\udd25 Beruntun x'+soalStreak+' (+'+bonus+' skor)':'Leres! Bener banget! \ud83c\udf89');setTimeout(revive,1000)}else{soalStreak=0;b.classList.add('bad');SFX.bad();toast('Lepat! Jawaban salah \ud83d\ude22');setTimeout(over,1800)}}
+function revive(){$('quiz').classList.remove('on');jumpBuf=rollBuf=stumbleT=0;if(cpMode){cpMode=false;lvl++;theme(lvl);clearAhead();inv=3;if(revives<3){revives++;setTimeout(()=>{if(state==='play')popText('\u2764\ufe0f +1 kesempatan!','#ff8a80')},1000)}scheduleCP(dist,lvl);SFX.levelUp();SFX.firework();buzz([25,25,50]);const bn=THEMES[biomeCur].name;popText('⬆️ LV '+(lvl+1)+' · '+bn,'#ffe14d');toast('⬆️ Level '+(lvl+1)+' ('+bn+') · Pos Soal ±'+Math.round(cpAt-dist)+' m');FX.firework(px-3,6.5,-14,0xffe14d);setTimeout(()=>FX.firework(px+3.2,7.2,-18,0xff5252),180);setTimeout(()=>FX.firework(px,8.0,-22,0x40c4ff),360)}else{revives--;clearAhead();inv=3;vy=py=rollT=0;P.rotation.x=0}state='play';hud()}
 function over(){state='over';windT=0;clearPovLeaves(false);submitScore();$('oQ').textContent=soalBenar;quizOpen=false;$('quiz').classList.remove('on');$('hud').style.display='none';const rv=$('rageV'),wn=$('warn');if(rv)rv.classList.remove('on');if(wn)wn.classList.remove('on');const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('bsj_best',s)}catch(e){}}
 $('oS').textContent=s;$('oC').textContent=coinN;$('oD').textContent=Math.floor(dist);$('oB').textContent=best;$('bestS').textContent=best;$('over').classList.add('on')}
 function tickQuiz(dt){if(!quizOpen)return;quizT-=dt;$('tbar').firstChild.style.width=Math.max(0,quizT/quizMax*100)+'%';$('tbar').firstChild.style.background=quizT<4?'#e53935':'#43a047';
