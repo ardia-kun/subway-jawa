@@ -1297,9 +1297,9 @@ function addObs(t,l,z){
   const m=acquireObsMesh(t);
   let o;
   if(t==='train'||t==='mtrain'||t==='wagon'){
-    o={t,hw:1.4,hd:TRAIN_H,y0:0,y1:t==='train'?3.0:3.95,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',nm:false,horn:false};
+    o={t,hw:1.4,hd:TRAIN_H,y0:0,y1:t==='train'?3.0:3.95,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',roof:t!=='mtrain',nm:false,horn:false};
   }else if(t==='short'){
-    o={t,hw:1.4,hd:5,y0:0,y1:3.6,vz:0,nm:false,horn:false};
+    o={t,hw:1.4,hd:5,y0:0,y1:3.6,vz:0,roof:true,nm:false,horn:false};
   }else if(t==='drum'){
     o={t,hw:.78,hd:.78,y0:0,y1:1.38,vz:0,nm:false,horn:false};
   }else if(t==='barrier'){
@@ -1329,12 +1329,13 @@ function addObs(t,l,z){
 function gAt(x,z,y){
   let g=0;
   for(const o of obs){
-    if(!o.ramp)continue;
+    /* atap bisa diinjak di semua kereta diam (rampa, gerbong, pendek); rampa hanya di kereta berrampa */
+    if(!o.roof)continue;
     const p=o.m.position;
     if(Math.abs(p.x-x)>=1.38)continue;
-    const zf=p.z+TRAIN_H-z;
-    if(zf<=0&&zf>=-10.2)g=Math.max(g,4.1*(zf+10.2)/10.2);
-    else if(zf>0&&p.z-TRAIN_H-z<=0&&y>=2.9)g=4.1;
+    const zf=p.z+o.hd-z;
+    if(o.ramp&&zf<=0&&zf>=-10.2)g=Math.max(g,4.1*(zf+10.2)/10.2);
+    else if(zf>0&&p.z-o.hd-z<=0&&y>=2.9)g=4.1;
   }
   return g;
 }
