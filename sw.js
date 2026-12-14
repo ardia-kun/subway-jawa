@@ -1,6 +1,6 @@
 'use strict';
-const CACHE = 'subway-jawa-v26';
-const V = '?v=26';
+const CACHE = 'subway-jawa-v27';
+const V = '?v=27';
 const CORE = [
   './',
   './index.html',

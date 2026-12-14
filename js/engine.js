@@ -976,6 +976,72 @@ function police(dt){
 /* ===== Rintangan (Trains, Barriers, Drums) ===== */
 const TC=[0xe53935,0x1e88e5,0xfb8c00,0x43a047,0x8e24aa,0x00acc1,0xfdd835,0xec407a,0x6d4c41,0x00897b,0x5e35b1,0xff7043];
 const rampMat=new THREE.MeshToonMaterial({map:rampTex,gradientMap:gm});
+/* ===== v27: gambar (dekal) badan kereta: jendela, pintu, batik kawung, tulisan, wajah depan ===== */
+const TRAIN_TXT=['SEPUR LOKAL','NGUDI BASA JAWA','SUGENG RAWUH','MATUR NUWUN','ALON-ALON WATON KELAKON'];
+const TRAIN_DEST=['PONOROGO','MADIUN','SOLO BALAPAN','JOGJA','SURABAYA'];
+const TRAIN_FONT="'Bangers','Impact','Arial Black',sans-serif";
+const trainTexC={},trainSideGeoC={},trainDecalMat={};
+const trainFrontGeo=new THREE.PlaneGeometry(2.8,3.95);
+function trainCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
+function kawung(x,cx,cy,r,col,lw){x.strokeStyle=col;x.lineWidth=lw;for(let k=0;k<4;k++){const a=k*Math.PI/2;x.beginPath();x.arc(cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62,r*.62,0,Math.PI*2);x.stroke()}x.fillStyle=col;x.beginPath();x.arc(cx,cy,r*.16,0,Math.PI*2);x.fill()}
+function trainSideDraw(x,W,H,txt){
+  x.fillStyle='rgba(255,255,255,.22)';x.fillRect(0,0,W,7);
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,H-9,W,9);
+  /* jendela: bingkai, sekat, kilau */
+  const wx0=W*.11,wx1=W*.89,wy0=27,wy1=68,n=8,st=(wx1-wx0)/n;
+  x.strokeStyle='rgba(20,30,40,.92)';x.lineWidth=4;x.strokeRect(wx0,wy0,wx1-wx0,wy1-wy0);
+  x.lineWidth=5;for(let j=1;j<n;j++){x.beginPath();x.moveTo(wx0+j*st,wy0);x.lineTo(wx0+j*st,wy1);x.stroke()}
+  x.fillStyle='rgba(255,255,255,.16)';for(let j=0;j<n;j++){const u=wx0+j*st;x.beginPath();x.moveTo(u+6,wy1-3);x.lineTo(u+22,wy0+3);x.lineTo(u+34,wy0+3);x.lineTo(u+18,wy1-3);x.closePath();x.fill()}
+  /* dua pintu */
+  [W*.16,W*.84].forEach(cx=>{
+    x.fillStyle='rgba(226,232,238,.95)';x.fillRect(cx-24,22,48,106);
+    x.strokeStyle='rgba(30,40,50,.9)';x.lineWidth=3;x.strokeRect(cx-24,22,48,106);
+    x.beginPath();x.moveTo(cx,22);x.lineTo(cx,128);x.stroke();
+    x.fillStyle='rgba(30,50,80,.9)';x.fillRect(cx-19,30,16,38);x.fillRect(cx+3,30,16,38);
+    x.fillStyle='#455a64';x.fillRect(cx-7,84,3,16);x.fillRect(cx+4,84,3,16);
+  });
+  /* tulisan ala grafiti di tengah */
+  let fs=44;x.font=fs+'px '+TRAIN_FONT;const tw=x.measureText(txt).width,maxW=W*.46;if(tw>maxW){fs=Math.floor(fs*maxW/tw);x.font=fs+'px '+TRAIN_FONT}
+  x.save();x.translate(W/2,96);x.rotate(-.025);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  x.lineWidth=9;x.strokeStyle='rgba(20,12,5,.95)';x.strokeText(txt,0,0);x.fillStyle='#fff3c4';x.fillText(txt,0,0);x.restore();
+  /* pita batik kawung */
+  x.fillStyle='rgba(40,24,10,.62)';x.fillRect(0,128,W,23);
+  for(let cx=14;cx<W;cx+=28)kawung(x,cx,139.5,9,'rgba(255,224,130,.92)',1.6);
+}
+function trainFrontDraw(x,W,H,dest){
+  x.fillStyle='rgba(255,255,255,.26)';x.fillRect(0,0,12,H);x.fillRect(W-12,0,12,H);
+  /* papan tujuan */
+  x.fillStyle='#14110c';x.fillRect(26,3,W-52,31);x.strokeStyle='#8d6e63';x.lineWidth=3;x.strokeRect(26,3,W-52,31);
+  let fs=26;x.font=fs+'px '+TRAIN_FONT;const tw=x.measureText(dest).width;if(tw>W-80){fs=Math.floor(fs*(W-80)/tw);x.font=fs+'px '+TRAIN_FONT}
+  x.fillStyle='#ffb300';x.textAlign='center';x.textBaseline='middle';x.fillText(dest,W/2,20);
+  /* bingkai kaca depan */
+  x.strokeStyle='#263238';x.lineWidth=7;x.strokeRect(21,34,W-42,130);
+  /* medali batik kawung */
+  x.fillStyle='rgba(30,18,8,.55)';x.beginPath();x.arc(W/2,232,66,0,Math.PI*2);x.fill();
+  x.strokeStyle='#ffe082';x.lineWidth=4;x.beginPath();x.arc(W/2,232,66,0,Math.PI*2);x.stroke();
+  kawung(x,W/2,232,52,'#ffe082',5);
+  /* pelat nomor */
+  x.fillStyle='#f5f5f5';x.fillRect(W/2-34,300,68,24);x.strokeStyle='#212121';x.lineWidth=2;x.strokeRect(W/2-34,300,68,24);
+  x.fillStyle='#212121';x.font='18px '+TRAIN_FONT;x.fillText('KA '+(10+dest.length*3),W/2,313);
+  /* garis peringatan kuning-hitam di atas bemper */
+  x.save();x.beginPath();x.rect(0,331,W,16);x.clip();
+  for(let i=-4;i<W/16+4;i++){x.fillStyle=i%2?'#ffd600':'#212121';x.beginPath();x.moveTo(i*16,347);x.lineTo(i*16+16,347);x.lineTo(i*16+32,331);x.lineTo(i*16+16,331);x.closePath();x.fill()}
+  x.restore();
+}
+function trainTex(kind,i){
+  const k=kind+i;if(trainTexC[k])return trainTexC[k];
+  const side=kind==='s',W=side?800:280,H=side?160:395,c=trainCanvas(W,H),x=c.getContext('2d');
+  if(side)trainSideDraw(x,W,H,TRAIN_TXT[i]);else trainFrontDraw(x,W,H,TRAIN_DEST[i]);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return trainTexC[k]=t;
+}
+function trainDecalMaterial(kind,i){const k=kind+i;return trainDecalMat[k]||(trainDecalMat[k]=new THREE.MeshToonMaterial({map:trainTex(kind,i),transparent:true,gradientMap:gm}))}
+function trainSideGeo(cl){
+  if(trainSideGeoC[cl])return trainSideGeoC[cl];
+  const g=new THREE.PlaneGeometry(cl,3.95);
+  if(cl<19){const h=cl/19.5/2,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,.5-h+uv.getX(i)*2*h)}
+  return trainSideGeoC[cl]=g;
+}
+
 /* Panjang kereta (unit dunia). 60 = 3 gerbong; ubah angka ini untuk memanjang/memendekkan SEMUA kereta (hitbox, rampa, koin ikut menyesuaikan) */
 const TRAIN_L=60,TRAIN_H=TRAIN_L/2;
 function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
@@ -1003,6 +1069,15 @@ function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
     mesh(B(.48,.42,.08),new THREE.MeshBasicMaterial({color:0xfff176}),.88,.95,fz+.04,false),
     mesh(B(2.7,.28,.16),M(0x37474f),0,.38,fz+.08,false)
   );
+  /* v27: dekal gambar di sisi kiri/kanan tiap gerbong + wajah depan */
+  const t0=Math.random()*TRAIN_TXT.length|0;
+  cars.forEach((z,ci)=>{
+    const ti=(t0+ci)%TRAIN_TXT.length,sm=trainDecalMaterial('s',ti),sg=trainSideGeo(cl);
+    const r=new THREE.Mesh(sg,sm);r.position.set(1.44,2.02,z);r.rotation.y=Math.PI/2;
+    const l=new THREE.Mesh(sg,sm);l.position.set(-1.44,2.02,z);l.rotation.y=-Math.PI/2;
+    g.add(r,l);
+  });
+  const fd=new THREE.Mesh(trainFrontGeo,trainDecalMaterial('f',t0%TRAIN_DEST.length));fd.position.set(0,2.02,fz+.03);g.add(fd);
   if(moving){
     /* Flashing warning beacon on moving trains */
     const beacon=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),new THREE.MeshBasicMaterial({color:0xff1744}));
@@ -1156,6 +1231,7 @@ function acquireObsMesh(t){
   let m;
   if(t==='train')m=mkTrain(TRAIN_L,false,true);
   else if(t==='mtrain')m=mkTrain(TRAIN_L,true,false);
+  else if(t==='wagon')m=mkTrain(TRAIN_L,false,false);
   else if(t==='short')m=mkTrain(10,false,false);
   else if(t==='drum')m=mkDrum();
   else if(t==='barrier')m=mkBarrier();
@@ -1175,8 +1251,8 @@ function releaseObs(o){
 function addObs(t,l,z){
   const m=acquireObsMesh(t);
   let o;
-  if(t==='train'||t==='mtrain'){
-    o={t,hw:1.4,hd:TRAIN_H,y0:0,y1:t==='mtrain'?3.95:3.0,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',nm:false,horn:false};
+  if(t==='train'||t==='mtrain'||t==='wagon'){
+    o={t,hw:1.4,hd:TRAIN_H,y0:0,y1:t==='train'?3.0:3.95,vz:t==='mtrain'?26+lvl*3:0,ramp:t==='train',nm:false,horn:false};
   }else if(t==='short'){
     o={t,hw:1.4,hd:5,y0:0,y1:3.6,vz:0,nm:false,horn:false};
   }else if(t==='drum'){
@@ -1194,7 +1270,7 @@ function addObs(t,l,z){
   }else{
     o={t,hw:1.58,hd:.25,y0:1.22,y1:2.05,vz:0,nm:false,horn:false};
   }
-  if(t==='train'||t==='mtrain')z-=TRAIN_H;
+  if(t==='train'||t==='mtrain'||t==='wagon')z-=TRAIN_H;
   if(t==='short')z-=5;
   if(t==='andong')z-=3;
   m.position.set(LX[l],0,z);
@@ -1322,7 +1398,7 @@ function spawnPattern(Z){
   const sp=typeof speed==='number'?speed:30;
   const gap=Math.max(20,sp*.82+4);
   const ls=[0,1,2].sort(()=>Math.random()-.5);
-  const kinds=['zig','jr','wall','rush','ramp','pass','pass','pass'];
+  const kinds=['zig','jr','wall','rush','ramp','pass','pass','pass','wag','wag'];
   const kind=pick(kinds);
   let len=0;
   if(kind==='zig'){
@@ -1340,7 +1416,7 @@ function spawnPattern(Z){
     const a=ls[0],b=ls[1],c=ls[2],g2=gap*1.25;
     addObs('low',a,Z);guideCoins('low',a,Z);
     addObs(lvl>0&&Math.random()<.5?'gapura':'high',a,Z-g2);guideCoins('high',a,Z-g2);
-    addObs('train',b,Z+6);
+    addObs('wagon',b,Z+6);
     addObs('drum',c,Z-g2*.5);guideCoins('drum',c,Z-g2*.5);
     len=g2+TRAIN_L;
   }else if(kind==='wall'){
@@ -1351,6 +1427,12 @@ function spawnPattern(Z){
       set.forEach((t,l)=>{addObs(t,l,z);if(Math.random()<.5)guideCoins(t,l,z)});
     }
     len=rows*gap*1.15;
+  }else if(kind==='wag'){
+    /* Dua gerbong penuh berdampingan; satu jalur bebas (berkoin) */
+    const a=ls[0],b=ls[1],c=ls[2];
+    addObs('wagon',a,Z);addObs('wagon',b,Z+(Math.random()<.5?0:-14));
+    for(let i=0;i<6;i++)addCoin(c,Z-i*2.2,1);
+    len=TRAIN_L+8;
   }else if(kind==='pass'){
     /* Dua sepur melintas bergantian di dua jalur; satu jalur selalu bebas (berkoin) */
     const a=ls[0],b=ls[1],c=ls[2],rel=(sp+26+lvl*3)/Math.max(1,sp),dz=Math.round(gap*1.1*rel);
@@ -1393,14 +1475,14 @@ function spawnRow(){
       if(busy[l]>0)continue;
       used.push(l);
       const r=Math.random();
-      const m0=.20+Math.min(.12,lvl*.03);
+      const m0=.24+Math.min(.12,lvl*.03);
       /* Di Bioma Pasar Malam (biomeCur===2), gerobak angkringan & andong lebih ramai */
       const cartBonus=biomeCur===2?.08:0;
-      let t=r<.05?'train':r<m0?'mtrain':r<m0+.04?'short':r<m0+.12+cartBonus?'cart':r<m0+.20+cartBonus?'andong':r<m0+.29?'gapura':r<m0+.37?'drum':r<m0+.46?'barrier':r<m0+.55?'low':'high';
+      let t=r<.02?'train':r<.07?'wagon':r<m0?'mtrain':r<m0+.04?'short':r<m0+.12+cartBonus?'cart':r<m0+.20+cartBonus?'andong':r<m0+.29?'gapura':r<m0+.37?'drum':r<m0+.46?'barrier':r<m0+.55?'low':'high';
       if((t==='mtrain'||t==='cart'||t==='andong')&&obs.some(o=>Math.abs(o.m.position.x-LX[l])<.5&&(o.vz===0?o.m.position.z>Z-50:o.m.position.z<-60)))t=pick(['low','high']);
       addObs(t,l,Z);
       placed.push([t,l]);
-      busy[l]=t==='train'?10+TRAIN_L:t==='mtrain'?2+TRAIN_L:t==='andong'?30:t==='short'?20:t==='cart'?24:10;
+      busy[l]=t==='train'?10+TRAIN_L:t==='wagon'?10+TRAIN_L:t==='mtrain'?2+TRAIN_L:t==='andong'?30:t==='short'?20:t==='cart'?24:10;
       /* Guide coins over low barriers/drums and under high barriers! */
       if(t!=='cart'&&t!=='andong'&&Math.random()<.45)guideCoins(t,l,Z);
     }

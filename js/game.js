@@ -156,17 +156,18 @@ addEventListener('keydown',e=>{
   if([' ','ArrowUp','ArrowDown'].includes(k))e.preventDefault();
 });
 
-/* Instant responsive mobile swipe: dibaca saat jari bergerak; geser beruntun tanpa angkat jari juga terbaca */
-let tx=0,ty=0,tid=null;
+/* Swipe responsif: dibaca saat jari bergerak, SATU aksi per geseran (angkat jari untuk geseran berikutnya). Ambang: SWIPE_MIN px atau 8,5% sisi layar terpendek */
+let tx=0,ty=0,tid=null,sw=false;
+const SWIPE_MIN=34;
 const cv=$('c');
 function swipeDir(dx,dy,T){const ax=Math.abs(dx),ay=Math.abs(dy),m=Math.max(ax,ay),n=Math.min(ax,ay);if(m<T||(m<T*2&&m<n*1.35))return null;return ax>ay?(dx>0?'R':'L'):(dy<0?'U':'D')}
-cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];tid=t.identifier;tx=t.clientX;ty=t.clientY;ac()},{passive:true});
+cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];tid=t.identifier;tx=t.clientX;ty=t.clientY;sw=false;ac()},{passive:true});
 cv.addEventListener('touchmove',e=>{
-  if(state!=='play'||tid===null)return;
+  if(state!=='play'||tid===null||sw)return;
   for(const t of e.changedTouches){
     if(t.identifier!==tid)continue;
-    const k=swipeDir(t.clientX-tx,t.clientY-ty,Math.max(18,Math.min(innerWidth,innerHeight)*.04));
-    if(k){tx=t.clientX;ty=t.clientY;if(k==='L')mv(-1);else if(k==='R')mv(1);else if(k==='U')jump();else roll()}
+    const k=swipeDir(t.clientX-tx,t.clientY-ty,Math.max(SWIPE_MIN,Math.min(innerWidth,innerHeight)*.085));
+    if(k){sw=true;if(k==='L')mv(-1);else if(k==='R')mv(1);else if(k==='U')jump();else roll()}
   }
 },{passive:true});
 const tEnd=e=>{for(const t of e.changedTouches)if(t.identifier===tid)tid=null};
@@ -532,7 +533,7 @@ function update(dt){
 
     if(inv<=0&&pw.jet<=0&&Math.abs(p.z)<o.hd+.35+speed*dt*.48&&Math.abs(p.x-px)<o.hw+.18&&py<o.y1&&py+ph>o.y0){
       /* Glancing side-bump on train/andong while switching lanes = Stumble! */
-      const isSideBump=(o.t==='train'||o.t==='mtrain'||o.t==='short'||o.t==='andong')&&Math.abs(px-LX[lane])>.42&&lane!==prevLane&&p.z>-o.hd+.6;
+      const isSideBump=(o.t==='train'||o.t==='wagon'||o.t==='mtrain'||o.t==='short'||o.t==='andong')&&Math.abs(px-LX[lane])>.42&&lane!==prevLane&&p.z>-o.hd+.6;
       if(isSideBump&&stumbleT<=0){
         lane=prevLane;
         stumbleT=4.0;
