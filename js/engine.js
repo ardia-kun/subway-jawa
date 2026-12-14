@@ -1088,45 +1088,120 @@ function trainSideGeo(cl){
 
 /* Panjang kereta (unit dunia). 60 = 3 gerbong; ubah angka ini untuk memanjang/memendekkan SEMUA kereta (hitbox, rampa, koin ikut menyesuaikan) */
 const TRAIN_L=60,TRAIN_H=TRAIN_L/2;
+/* ===== v30: model kereta baru (lokomotif + gerbong) =====
+   Semua detail statis digabung jadi SATU mesh ber-warna-vertex per kereta (hemat draw call di HP).
+   Dimensi utama TIDAK berubah: lebar 2.8, tinggi bodi s.d. 4.0, atap berdiri 4.1 -> hitbox di gAt()/addObs() tetap akurat. */
+const trainVM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gm});
+const trainGlassM=new THREE.MeshStandardMaterial({color:0x0b1a2c,roughness:.1,metalness:.8,emissive:0x143a5c,emissiveIntensity:.55});
+const trainHeadM=new THREE.MeshStandardMaterial({color:0xfff9c4,emissive:0xffffaa,emissiveIntensity:.8,roughness:.4});
+const trainTailM=new THREE.MeshStandardMaterial({color:0xb71c1c,emissive:0xff1111,emissiveIntensity:.8,roughness:.4});
+const trainGlowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,2,32,32,32);
+  r.addColorStop(0,'rgba(255,250,200,.95)');r.addColorStop(.35,'rgba(255,240,150,.4)');r.addColorStop(1,'rgba(255,240,150,0)');x.fillStyle=r;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const trainGlowM=new THREE.MeshBasicMaterial({map:trainGlowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+const trainGlowG=new THREE.PlaneGeometry(2.6,2.6);
+function trainMerger(){
+  const P=[],N=[],C=[],I=[],q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),p=new THREE.Vector3(),m4=new THREE.Matrix4(),col=new THREE.Color();let off=0;
+  return{
+    add(geo,x,y,z,hex,rx,rz){
+      geo.applyMatrix4(m4.compose(p.set(x,y,z),q.setFromEuler(e.set(rx||0,0,rz||0)),s));
+      col.setHex(hex);
+      const pa=geo.attributes.position,na=geo.attributes.normal,ix=geo.index;
+      for(let i=0;i<pa.count;i++){P.push(pa.getX(i),pa.getY(i),pa.getZ(i));N.push(na.getX(i),na.getY(i),na.getZ(i));C.push(col.r,col.g,col.b)}
+      for(let i=0;i<ix.count;i++)I.push(ix.getX(i)+off);
+      off+=pa.count;geo.dispose();
+    },
+    box(w,h,d,x,y,z,hex,rx,rz){this.add(new THREE.BoxGeometry(w,h,d),x,y,z,hex,rx,rz)},
+    build(){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
+      const o=new THREE.Mesh(g,trainVM);o.castShadow=true;o.receiveShadow=true;return o;
+    }
+  };
+}
 function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
   const g=new THREE.Group(),c=pick(TC),a=pick(TC.filter(x=>x!==c));
   const nc=L>20?Math.max(2,Math.round(L/20)):1,cl=L>20?19.5:L-.5,csp=nc>1?(L-cl)/(nc-1):0,cars=Array.from({length:nc},(_,i)=>(i-(nc-1)/2)*csp),fz=L/2;
-  cars.forEach(z=>{
-    g.add(
-      mesh(B(2.8,3.95,cl),M(c),0,2.02,z),
-      mesh(B(2.92,.26,cl+.1),M(pick([0xe0e0e0,0x90a4ae,a])),0,4.1,z),
-      /* Roof AC unit */
-      mesh(B(1.5,.28,3.6),M(0x78909c),0,4.34,z,false),
-      /* Side windows */
-      mesh(B(2.85,1.0,cl*.78),M(0x1a2b44),0,2.82,z,false),
-      /* Side accent stripe */
-      mesh(B(2.86,.42,cl+.06),M(a),0,1.15,z,false),
-      /* Undercarriage bogie */
-      mesh(B(2.5,.45,cl*.86),M(0x263238),0,.25,z,false)
-    );
+  const full=cl>19,BY0=.45,BH=3.55,NOSE=3.25,DROP=1.0; /* bodi: y .45..4.0; kolong .0..45 = sasis+roda */
+  const T=trainMerger(),roofC=pick([0xeceff1,0xb0bec5,0xcfd8dc]),WH=0xeceff1,YL=0xffc107,DK=0x263238,MT=0x546e7a;
+  cars.forEach((z,ci)=>{
+    const lead=moving&&ci===nc-1,rl=lead?cl-NOSE-.05:cl,rz=lead?z-(cl-rl)/2:z; /* panjang & posisi atap */
+    /* bodi (dengan outline lewat mesh()); lokomotif: moncong miring di ujung depan */
+    let bg;
+    if(lead){
+      bg=new THREE.BoxGeometry(2.8,BH,cl,1,1,6);const pa=bg.attributes.position;
+      for(let i=0;i<pa.count;i++)if(pa.getY(i)>0&&pa.getZ(i)>cl/2-.01)pa.setY(i,pa.getY(i)-DROP);
+      bg.computeVertexNormals();
+    }else bg=B(2.8,BH,cl);
+    g.add(mesh(bg,M(c),0,BY0+BH/2,z));
+    /* atap bertingkat + lis lengkung + AC */
+    T.box(2.92,.26,rl+.1,0,4.1,rz,roofC);
+    T.box(2.3,.1,rl*.92,0,4.28,rz,roofC);
+    T.box(.34,.2,rl+.1,1.5,4.0,rz,roofC,0,.7);T.box(.34,.2,rl+.1,-1.5,4.0,rz,roofC,0,-.7);
+    const nac=lead?1:2;
+    for(let k=0;k<nac;k++){const az=rz+(nac===1?-rl*.18:(k?1:-1)*rl*.27);
+      T.box(1.4,.24,2.5,0,4.45,az,0x78909c);T.box(1.1,.06,1.9,0,4.59,az,DK);T.box(.7,.12,.7,0,4.63,az,MT);}
+    /* livery: putih, warna aksen, garis kuning */
+    [[3.88,.12,WH],[3.68,.26,a],[3.5,.07,YL]].forEach(([y,h,k])=>T.box(2.86,h,rl+.04,0,y,rz,k));
+    /* sasis gelap + 2 bogie (as, roda besi, pegas) */
+    T.box(2.3,.4,cl*.94,0,.24,z,DK);
+    [-.3,.3].forEach(f=>{const bz=z+cl*f;
+      T.box(2.1,.14,2.9,0,.36,bz,MT);
+      [-.75,.75].forEach(d=>{
+        T.box(2.2,.09,.09,0,.34,bz+d,0x90a4ae);
+        [-1.2,1.2].forEach(sx=>{T.add(new THREE.CylinderGeometry(.34,.34,.13,10),sx,.34,bz+d,0x37474f,0,Math.PI/2);T.add(new THREE.CylinderGeometry(.14,.14,.15,8),sx,.34,bz+d,0xb0bec5,0,Math.PI/2)});
+      });
+    });
+    /* bingkai jendela + pintu geser (pegangan tangga, pijakan) di kedua sisi */
+    [-1,1].forEach(sd=>{
+      const wl=full?cl*.78+.3:cl;
+      T.box(.05,.07,wl,sd*1.485,3.37,z,DK);T.box(.05,.07,wl,sd*1.485,2.29,z,DK);
+      if(full)[-1,1].forEach(dd=>{
+        const dz=z+dd*cl*.34;
+        T.box(.12,.07,1.5,sd*1.5,.62,dz,DK);
+        [-.78,.78].forEach(o=>T.box(.07,1.6,.07,sd*1.52,1.7,dz+o,YL));
+        T.box(.07,.07,1.65,sd*1.52,2.5,dz,YL);
+      });
+    });
+    /* ujung belakang: pintu gelap + lampu belakang merah */
+    if(ci===0){
+      T.box(1.3,1.3,.05,0,2.7,z-cl/2-.03,0x1c2833);T.box(1.5,.08,.06,0,3.38,z-cl/2-.04,0x78909c);
+      [-1,1].forEach(sd=>{const lm=mesh(B(.42,.3,.08),trainTailM,sd*.95,1.05,z-cl/2-.04);g.add(lm)});
+    }
   });
-  for(let i=0;i<nc-1;i++)g.add(mesh(B(1.85,2.4,1.25),M(0x222222),0,1.8,(i+.5-(nc-1)/2)*csp,false));
-  /* Front windshield & glowing headlights */
-  g.add(
-    mesh(B(2.25,1.2,.06),M(0x1a2b44),0,3.02,fz+.04,false),
-    mesh(B(.48,.42,.08),new THREE.MeshBasicMaterial({color:0xfff176}),-.88,.95,fz+.04,false),
-    mesh(B(.48,.42,.08),new THREE.MeshBasicMaterial({color:0xfff176}),.88,.95,fz+.04,false),
-    mesh(B(2.7,.28,.16),M(0x37474f),0,.38,fz+.08,false)
-  );
-  /* v27: dekal gambar di sisi kiri/kanan tiap gerbong + wajah depan */
+  /* sambungan antar-gerbong: soft-connector + coupler */
+  for(let i=0;i<nc-1;i++){const jz=(i+.5-(nc-1)/2)*csp;
+    T.box(1.85,2.4,csp-cl+.5,0,1.8,jz,0x222222);T.box(.32,.3,csp-cl+1.2,0,.62,jz,0x90a4ae);T.box(.8,.22,.42,0,.62,jz,YL);}
+  /* bemper depan (cowcatcher miring) */
+  const cg=new THREE.BoxGeometry(2.7,.52,.5),cp=cg.attributes.position;
+  for(let i=0;i<cp.count;i++)if(cp.getY(i)>0)cp.setZ(i,cp.getZ(i)-.4);
+  cg.computeVertexNormals();T.add(cg,0,.3,fz-.1,YL);
+  T.box(2.72,.08,.3,0,.3,fz+.02,DK);
+  g.add(T.build());
+  /* dekal gambar (jendela/pintu/batik) + wajah depan */
   const t0=Math.random()*TRAIN_TXT.length|0;
   cars.forEach((z,ci)=>{
     const ti=(t0+ci)%TRAIN_TXT.length,sm=trainDecalMaterial('s',ti),sg=trainSideGeo(cl);
-    const r=new THREE.Mesh(sg,sm);r.position.set(1.455,2.02,z);r.rotation.y=Math.PI/2;
-    const l=new THREE.Mesh(sg,sm);l.position.set(-1.455,2.02,z);l.rotation.y=-Math.PI/2;
-    g.add(r,l);
+    [1,-1].forEach(sd=>{const r=new THREE.Mesh(sg,sm);r.position.set(sd*1.455,BY0+BH/2,z);r.rotation.y=sd*Math.PI/2;r.scale.y=BH/3.95;r.receiveShadow=true;g.add(r)});
   });
-  const fd=new THREE.Mesh(trainFrontGeo,trainDecalMaterial('f',t0%TRAIN_DEST.length));fd.position.set(0,2.02,fz+.03);g.add(fd);
-  const fg=new THREE.Mesh(trainGlassGeo,trainDecalMaterial('g',0));fg.position.set(0,3.02,fz+.1);g.add(fg);
+  const fh=moving?3.0-BY0:BH,fy=BY0+fh/2; /* lokomotif: wajah depan lebih pendek (moncong miring di atasnya) */
+  const fd=new THREE.Mesh(trainFrontGeo,trainDecalMaterial('f',t0%TRAIN_DEST.length));fd.position.set(0,fy,fz+.03);fd.scale.y=fh/3.95;fd.receiveShadow=true;g.add(fd);
+  const gy=moving?2.36:3.11,gs=moving?.7:.975;
+  const fg=new THREE.Mesh(trainGlassGeo,trainDecalMaterial('g',0));fg.position.set(0,gy,fz+.1);fg.scale.y=gs;fg.receiveShadow=true;g.add(fg);
+  /* lampu utama menyala (emissive) */
+  const hs=moving?[.62,.5,.1]:[.48,.42,.08];
+  [-.88,.88].forEach(x=>g.add(mesh(B(hs[0],hs[1],hs[2]),trainHeadM,x,.95,fz+.06)));
   if(moving){
-    /* Flashing warning beacon on moving trains */
+    /* kaca depan masinis miring (MeshStandardMaterial mengkilap) + bingkai */
+    const sl=Math.atan2(DROP,NOSE),sm=Math.hypot(NOSE,DROP),mz=fz-NOSE/2,my=4.0-DROP/2;
+    const fr=mesh(B(2.45,.05,sm-.1),M(DK),0,my+.012,mz,false);fr.rotation.x=sl;
+    const gl=mesh(B(2.2,.05,sm-.5),trainGlassM,0,my+.04,mz,true);gl.rotation.x=sl;
+    g.add(fr,gl);
+    /* lampu utama atas + cahaya (glow) */
+    g.add(mesh(B(.8,.3,.1),trainHeadM,0,2.95,fz+.06));
+    [-.88,.88,0].forEach((x,i)=>{const w=new THREE.Mesh(trainGlowG,trainGlowM);w.position.set(x,i<2?.95:2.95,fz+.5);w.scale.setScalar(i<2?1:.8);g.add(w)});
+    /* beacon peringatan berkedip (dipakai loop) */
     const beacon=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),new THREE.MeshBasicMaterial({color:0xff1744}));
-    beacon.position.set(0,4.35,fz-.6);
+    beacon.position.set(0,4.75,fz-NOSE-.6);
     g.add(beacon);
     g.userData.beacon=beacon;
   }
@@ -1134,6 +1209,8 @@ function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
     const rp=mesh(B(2.85,.32,10.8),rampMat,0,1.88,fz+5,false);
     rp.rotation.x=.38;
     g.add(rp);
+    /* pagar pinggir papan landai (visual saja) */
+    [-1,1].forEach(sd=>{const rl=mesh(B(.1,.18,10.8),M(YL),sd*1.4,1.88+.17,fz+5,false);rl.rotation.x=.38;g.add(rl)});
   }
   return g;
 }
