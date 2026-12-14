@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Loop ===== */
-let last=performance.now(),fAcc=0,fN=0,PR=1,camRoll=0;
+const clock=new THREE.Clock();let fAcc=0,fN=0,PR=1,camRoll=0;
 const QN=['Rendah','Sedang','Tinggi'];
 let qI=1;
 try{
@@ -23,10 +23,10 @@ function setQ(i,auto){
 }
 setQ(qI);
 
-function loop(t){
+function loop(){
   requestAnimationFrame(loop);
-  const dt=Math.min(.05,(t-last)/1000);
-  last=t;
+  /* v31: delta time via THREE.Clock, dibatasi 0.1 dtk (jeda tab/pop-up soal tidak membuat dunia meloncat) */
+  const dt=Math.min(clock.getDelta(),.1);
   uiTick();
   fAcc+=dt;
   if(++fN>=30){
@@ -36,7 +36,9 @@ function loop(t){
 
   const inKos=$('kos').classList.contains('on');
   if(state==='play'){
-    update(dt);
+    /* langkah fisika maks 1/20 dtk supaya tabrakan tidak 'tembus' saat FPS rendah */
+    let rem=dt;
+    do{const h=Math.min(rem,.05);update(h);rem-=h}while(rem>1e-4&&state==='play');
   }else if(state==='quiz'){
     tickQuiz(dt);
     updateWorldVisuals(dt,0);
@@ -45,7 +47,7 @@ function loop(t){
     phase+=dt*4;
     P.rotation.y=0;
     pose(inKos);
-    sleepers.forEach(s=>{s.position.z+=d;if(s.position.z>10)s.position.z-=129.6});
+    moveSleepers(d);
     decor.forEach(g=>{g.position.z+=d;if(g.position.z>20)g.position.z-=196});
     gan.forEach(g=>{g.position.z+=d;if(g.position.z>20)g.position.z-=200});
     updateWorldVisuals(dt,d);
@@ -92,6 +94,7 @@ function loop(t){
     cam.rotation.z+=camRoll;
   }
 
+  syncCoins();
   R.render(S,cam);
   /* v21: kotak pratinjau karakter ala inventory Minecraft */
   if(inKos)renderKosPreview(dt);

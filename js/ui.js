@@ -59,5 +59,6 @@ if($('bInstall'))$('bInstall').onclick=async()=>{
 /* --- Mulai --- */
 addEventListener('pointerdown',startMusic,{once:true});addEventListener('keydown',startMusic,{once:true});
 applySet();setQ(qI);renderSet();
+prewarm();
 requestAnimationFrame(loop);
 if(window.gameReady)gameReady();

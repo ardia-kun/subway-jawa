@@ -17,7 +17,7 @@ sun.position.set(12,24,10);
 sun.target.position.set(0,0,-12);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-20,right:20,top:38,bottom:-38,far:90});
+Object.assign(sun.shadow.camera,{left:-20,right:20,top:38,bottom:-38,near:4,far:70});
 S.add(sun,sun.target);
 
 const gm=new THREE.DataTexture(new Uint8Array([175,212,240,255]),4,1,THREE.LuminanceFormat);
@@ -202,12 +202,18 @@ S.add(mesh(B(11.4,.12,620),ballastMat,0,.06,-255,false));
 const railMat=M(0xdce2e8);
 LX.forEach(x=>[-.72,.72].forEach(o=>S.add(mesh(B(.11,.16,620),railMat,x+o,.16,-255,false))));
 
-const sleepers=[];
-for(let i=0;i<54;i++){
-  const s=mesh(B(10.5,.09,.38),M(0x5c381c),0,.13,8-i*2.4,false);
-  S.add(s);
-  sleepers.push(s);
-}
+/* v31: 55 bantalan rel digabung jadi SATU mesh (1 draw call, bukan 54) yang digeser berulang tiap 2.4 unit */
+const SL_SP=2.4,SL_N=55;let slOff=0;
+const sleeperMesh=(()=>{
+  const n=SL_N,pos=new Float32Array(n*24*3),nor=new Float32Array(n*24*3),idx=new Uint16Array(n*36),bg=new THREE.BoxGeometry(10.5,.09,.38),bp=bg.attributes.position,bn=bg.attributes.normal,bi=bg.index;
+  for(let i=0;i<n;i++){
+    for(let v=0;v<24;v++){pos.set([bp.getX(v),bp.getY(v)+.13,bp.getZ(v)+8-i*SL_SP],(i*24+v)*3);nor.set([bn.getX(v),bn.getY(v),bn.getZ(v)],(i*24+v)*3)}
+    for(let k=0;k<36;k++)idx[i*36+k]=bi.getX(k)+i*24;
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setIndex(new THREE.BufferAttribute(idx,1));
+  const m=new THREE.Mesh(g,M(0x5c381c));m.receiveShadow=true;m.frustumCulled=false;S.add(m);bg.dispose();return m;
+})();
+function moveSleepers(d){slOff=(slOff+d)%SL_SP;sleeperMesh.position.z=slOff}
 
 /* Distant Javanese Volcanoes, Hills & Prambanan Silhouette */
 [[-44,-158,52,52,0x5c82a8],[56,-170,64,62,0x7d6bb5],[-100,-174,44,38,0x4f8ec7],[108,-168,46,42,0x6780a8]].forEach(([x,z,r,hh,c])=>{
@@ -1423,15 +1429,23 @@ const cH=B(.16,.16,.11);
 const cM=new THREE.MeshToonMaterial({color:0xffca28,emissive:0x996500,gradientMap:gm});
 const cD=M(0x5a3a00);
 
-function addCoin(l,z,y=1){
-  let g=coinPool.pop();
-  if(!g){
-    g=new THREE.Group();
-    const ol=new THREE.Mesh(cG,OLM);
-    ol.scale.set(1.16,1.16,2.4);
-    g.add(new THREE.Mesh(cG,cM),new THREE.Mesh(cH,cD),ol);
-    S.add(g);
+/* v31: koin = 3 InstancedMesh (badan, titik, outline) -> 3 draw call berapa pun jumlah koinnya.
+   Tiap koin hanya Object3D ringan (tidak masuk scene); matriks disalin ke instance sekali per frame oleh syncCoins(). */
+const COIN_MAX=256,_cs=new THREE.Matrix4().makeScale(1.16,1.16,2.4),_cmx=new THREE.Matrix4();
+const coinIM=new THREE.InstancedMesh(cG,cM,COIN_MAX),coinDotIM=new THREE.InstancedMesh(cH,cD,COIN_MAX),coinOlIM=new THREE.InstancedMesh(cG,OLM,COIN_MAX);
+[coinIM,coinDotIM,coinOlIM].forEach(m=>{m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);S.add(m)});
+function syncCoins(){
+  const n=Math.min(coins.length,COIN_MAX);
+  for(let i=0;i<n;i++){
+    const c=coins[i];c.updateMatrix();
+    coinIM.setMatrixAt(i,c.matrix);coinDotIM.setMatrixAt(i,c.matrix);
+    coinOlIM.setMatrixAt(i,_cmx.multiplyMatrices(c.matrix,_cs));
   }
+  coinIM.count=coinDotIM.count=coinOlIM.count=n;
+  if(n){coinIM.instanceMatrix.needsUpdate=coinDotIM.instanceMatrix.needsUpdate=coinOlIM.instanceMatrix.needsUpdate=true}
+}
+function addCoin(l,z,y=1){
+  const g=coinPool.pop()||new THREE.Object3D();
   g.visible=true;
   g.rotation.y=0;
   g.position.set(LX[l],y,z);
@@ -1743,6 +1757,39 @@ function updateWorldVisuals(dt,d){
     ballastTex.offset.y+=d*.085;
   }
   FX.update(dt);
+}
+
+/* ===== v31: hemat GPU & cegah patah-patah saat objek baru pertama muncul ===== */
+/* Mesh kecil (< 1.3 unit) tidak perlu melempar bayangan -> pass shadow-map jauh lebih ringan. Bayangan benda besar tetap ada. */
+function trimShadows(root){
+  root.traverse(o=>{
+    if(!o.isMesh||!o.castShadow)return;
+    const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
+    const b=g.boundingBox,sc=o.scale;
+    if(Math.max((b.max.x-b.min.x)*sc.x,(b.max.y-b.min.y)*sc.y,(b.max.z-b.min.z)*sc.z)<1.3)o.castShadow=false;
+  });
+}
+decor.forEach(trimShadows);gan.forEach(trimShadows);
+/* Prewarm: bangun mesh kereta/rintangan/item sekali di awal (masuk pool), unggah tekstur & kompilasi shader SEBELUM main.
+   Tanpa ini, kereta pertama tiap jenis membuat canvas+tekstur+shader di tengah permainan = lag tiba-tiba. */
+function prewarm(){
+  try{
+    const warm=[];
+    ['mtrain','mtrain','mtrain','train','wagon','wagon','wagon','short','short','drum','barrier','low','cart','gapura','andong','high'].forEach(t=>{
+      const m=acquireObsMesh(t);m.position.set(0,0,-30);warm.push([t,m]);
+    });
+    const itm=[];
+    for(const k in IT){addItem(k,1,-30,1.55);itm.push(items.pop())}
+    for(const k in trainTexC)R.initTexture(trainTexC[k]);
+    R.initTexture(rampTex);R.initTexture(trainGlowTex);
+    coinIM.count=coinDotIM.count=coinOlIM.count=1;
+    /* satu kali render dengan semuanya terlihat -> geometri, tekstur, shader utama & shader shadow ter-upload ke GPU */
+    cam.position.set(0,5.4,8.6);cam.lookAt(0,1.25,-9.5);
+    R.render(S,cam);
+    warm.forEach(([t,m])=>{m.visible=false;(obsPool[t]||(obsPool[t]=[])).push(m)});
+    itm.forEach(releaseItem);
+    coinIM.count=coinDotIM.count=coinOlIM.count=0;
+  }catch(e){console.warn('prewarm',e)}
 }
 
 /* ===== Profil kontras 3D: lembut (default) / normal / tinggi ===== */
