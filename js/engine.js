@@ -981,32 +981,75 @@ const TRAIN_TXT=['SEPUR LOKAL','NGUDI BASA JAWA','SUGENG RAWUH','MATUR NUWUN','A
 const TRAIN_DEST=['PONOROGO','MADIUN','SOLO BALAPAN','JOGJA','SURABAYA'];
 const TRAIN_FONT="'Bangers','Impact','Arial Black',sans-serif";
 const trainTexC={},trainSideGeoC={},trainDecalMat={};
-const trainFrontGeo=new THREE.PlaneGeometry(2.8,3.95);
+const trainFrontGeo=new THREE.PlaneGeometry(2.8,3.95),trainGlassGeo=new THREE.PlaneGeometry(2.25,1.2);
 function trainCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
 function kawung(x,cx,cy,r,col,lw){x.strokeStyle=col;x.lineWidth=lw;for(let k=0;k<4;k++){const a=k*Math.PI/2;x.beginPath();x.arc(cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62,r*.62,0,Math.PI*2);x.stroke()}x.fillStyle=col;x.beginPath();x.arc(cx,cy,r*.16,0,Math.PI*2);x.fill()}
+/* ===== v28: kaca realistis (gradasi langit, kilau miring, siluet isi kereta, karet bingkai) ===== */
+function rrp(x,a,b,w,h,r){x.moveTo(a+r,b);x.lineTo(a+w-r,b);x.quadraticCurveTo(a+w,b,a+w,b+r);x.lineTo(a+w,b+h-r);x.quadraticCurveTo(a+w,b+h,a+w-r,b+h);x.lineTo(a+r,b+h);x.quadraticCurveTo(a,b+h,a,b+h-r);x.lineTo(a,b+r);x.quadraticCurveTo(a,b,a+r,b);x.closePath()}
+function glassPane(x,a,b,w,h,r,seed,people){
+  const g=x.createLinearGradient(0,b,0,b+h);
+  g.addColorStop(0,'#a9d6ec');g.addColorStop(.3,'#6397b5');g.addColorStop(.58,'#2b4d68');g.addColorStop(1,'#0e1a26');
+  x.beginPath();rrp(x,a,b,w,h,r);x.fillStyle=g;x.fill();
+  x.save();x.beginPath();rrp(x,a,b,w,h,r);x.clip();
+  x.fillStyle='rgba(255,255,255,.12)';x.fillRect(a,b+h*.36,w,h*.05);
+  x.fillStyle='rgba(255,246,214,.38)';x.fillRect(a,b+h*.05,w,Math.max(1.5,h*.05));
+  if(people){
+    x.fillStyle='rgba(8,16,24,.62)';
+    if(seed%5<3){const px=a+w*(.3+(seed%3)*.2),py=b+h*.56,hr=Math.max(2.4,h*.12);x.beginPath();x.arc(px,py,hr,0,Math.PI*2);x.fill();x.beginPath();x.ellipse(px,py+hr*2.6,hr*1.9,hr*1.7,0,0,Math.PI*2);x.fill()}
+    x.fillStyle='rgba(10,28,30,.7)';x.fillRect(a+w*.08,b+h*.76,w*.84,h*.3);
+    x.strokeStyle='rgba(210,218,224,.4)';x.lineWidth=1.4;x.beginPath();x.moveTo(a+w*.9,b);x.lineTo(a+w*.9,b+h);x.stroke();
+  }
+  x.restore();
+  x.beginPath();rrp(x,a,b,w,h,r);x.strokeStyle='#0c1217';x.lineWidth=3.2;x.stroke();
+  x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1;x.beginPath();x.moveTo(a+r,b+1.6);x.lineTo(a+w-r,b+1.6);x.stroke();
+}
+function glassShine(x,panes,W0,W1,H0,H1,step){
+  x.save();x.beginPath();panes.forEach(p=>rrp(x,p[0],p[1],p[2],p[3],p[4]));x.clip();
+  for(let u=W0-40;u<W1;u+=step){
+    x.fillStyle='rgba(255,255,255,.15)';x.beginPath();x.moveTo(u+26,H0);x.lineTo(u+62,H0);x.lineTo(u+30,H1);x.lineTo(u-6,H1);x.closePath();x.fill();
+    x.fillStyle='rgba(255,255,255,.09)';x.beginPath();x.moveTo(u+72,H0);x.lineTo(u+82,H0);x.lineTo(u+50,H1);x.lineTo(u+40,H1);x.closePath();x.fill();
+  }
+  x.restore();
+}
 function trainSideDraw(x,W,H,txt){
   x.fillStyle='rgba(255,255,255,.22)';x.fillRect(0,0,W,7);
   x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,H-9,W,9);
-  /* jendela: bingkai, sekat, kilau */
-  const wx0=W*.11,wx1=W*.89,wy0=27,wy1=68,n=8,st=(wx1-wx0)/n;
-  x.strokeStyle='rgba(20,30,40,.92)';x.lineWidth=4;x.strokeRect(wx0,wy0,wx1-wx0,wy1-wy0);
-  x.lineWidth=5;for(let j=1;j<n;j++){x.beginPath();x.moveTo(wx0+j*st,wy0);x.lineTo(wx0+j*st,wy1);x.stroke()}
-  x.fillStyle='rgba(255,255,255,.16)';for(let j=0;j<n;j++){const u=wx0+j*st;x.beginPath();x.moveTo(u+6,wy1-3);x.lineTo(u+22,wy0+3);x.lineTo(u+34,wy0+3);x.lineTo(u+18,wy1-3);x.closePath();x.fill()}
+  /* deretan jendela: kaca tiap panel + tiang karet + ambang logam */
+  const wx0=W*.11,wx1=W*.89,wy0=27,wy1=68,n=8,gap=7,pw=((wx1-wx0)-gap*(n-1))/n,panes=[];
+  x.fillStyle='rgba(14,20,26,.92)';x.fillRect(wx0-5,wy0-5,wx1-wx0+10,wy1-wy0+10);
+  for(let j=0;j<n;j++){const a=wx0+j*(pw+gap);panes.push([a,wy0,pw,wy1-wy0,4]);glassPane(x,a,wy0,pw,wy1-wy0,4,j*3+txt.length,true)}
+  glassShine(x,panes,wx0,wx1,wy0,wy1,150);
+  x.fillStyle='rgba(205,214,222,.6)';x.fillRect(wx0-5,wy1+5,wx1-wx0+10,3);
   /* dua pintu */
   [W*.16,W*.84].forEach(cx=>{
-    x.fillStyle='rgba(226,232,238,.95)';x.fillRect(cx-24,22,48,106);
-    x.strokeStyle='rgba(30,40,50,.9)';x.lineWidth=3;x.strokeRect(cx-24,22,48,106);
+    x.fillStyle='rgba(222,228,234,.96)';x.fillRect(cx-24,22,48,106);
+    x.strokeStyle='rgba(28,38,48,.92)';x.lineWidth=3;x.strokeRect(cx-24,22,48,106);
     x.beginPath();x.moveTo(cx,22);x.lineTo(cx,128);x.stroke();
-    x.fillStyle='rgba(30,50,80,.9)';x.fillRect(cx-19,30,16,38);x.fillRect(cx+3,30,16,38);
+    glassPane(x,cx-20,29,17,40,3,7,false);glassPane(x,cx+3,29,17,40,3,9,false);
     x.fillStyle='#455a64';x.fillRect(cx-7,84,3,16);x.fillRect(cx+4,84,3,16);
   });
   /* tulisan ala grafiti di tengah */
   let fs=44;x.font=fs+'px '+TRAIN_FONT;const tw=x.measureText(txt).width,maxW=W*.46;if(tw>maxW){fs=Math.floor(fs*maxW/tw);x.font=fs+'px '+TRAIN_FONT}
-  x.save();x.translate(W/2,96);x.rotate(-.025);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  x.save();x.translate(W/2,98);x.rotate(-.025);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
   x.lineWidth=9;x.strokeStyle='rgba(20,12,5,.95)';x.strokeText(txt,0,0);x.fillStyle='#fff3c4';x.fillText(txt,0,0);x.restore();
   /* pita batik kawung */
   x.fillStyle='rgba(40,24,10,.62)';x.fillRect(0,128,W,23);
   for(let cx=14;cx<W;cx+=28)kawung(x,cx,139.5,9,'rgba(255,224,130,.92)',1.6);
+}
+/* kaca depan masinis: dua panel, tiang tengah, wiper, sun-visor, siluet masinis */
+function trainGlassDraw(x,W,H){
+  x.fillStyle='#0b1015';x.fillRect(0,0,W,H);
+  const pl=[8,8,(W-30)/2,H-16,16],pr=[W/2+7,8,(W-30)/2,H-16,16];
+  glassPane(x,pl[0],pl[1],pl[2],pl[3],16,1,false);glassPane(x,pr[0],pr[1],pr[2],pr[3],16,2,false);
+  x.save();x.beginPath();rrp(x,pr[0],pr[1],pr[2],pr[3],16);x.clip();
+  x.fillStyle='rgba(6,12,18,.66)';x.beginPath();x.arc(W*.76,H*.46,17,0,Math.PI*2);x.fill();x.beginPath();x.ellipse(W*.76,H*.46+52,38,32,0,0,Math.PI*2);x.fill();
+  x.restore();
+  glassShine(x,[pl,pr],0,W,8,H-8,170);
+  x.save();x.beginPath();rrp(x,pl[0],pl[1],pl[2],pl[3],16);rrp(x,pr[0],pr[1],pr[2],pr[3],16);x.clip();
+  const sv=x.createLinearGradient(0,8,0,48);sv.addColorStop(0,'rgba(0,0,0,.45)');sv.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sv;x.fillRect(0,8,W,40);
+  x.strokeStyle='rgba(8,8,8,.85)';x.lineWidth=3.2;x.lineCap='round';
+  x.beginPath();x.moveTo(40,H-12);x.lineTo(150,H*.42);x.moveTo(W/2+40,H-12);x.lineTo(W/2+150,H*.42);x.stroke();
+  x.restore();
 }
 function trainFrontDraw(x,W,H,dest){
   x.fillStyle='rgba(255,255,255,.26)';x.fillRect(0,0,12,H);x.fillRect(W-12,0,12,H);
@@ -1030,11 +1073,12 @@ function trainFrontDraw(x,W,H,dest){
 }
 function trainTex(kind,i){
   const k=kind+i;if(trainTexC[k])return trainTexC[k];
-  const side=kind==='s',W=side?800:280,H=side?160:395,c=trainCanvas(W,H),x=c.getContext('2d');
-  if(side)trainSideDraw(x,W,H,TRAIN_TXT[i]);else trainFrontDraw(x,W,H,TRAIN_DEST[i]);
+  const side=kind==='s',gl=kind==='g',W=side?800:gl?450:280,H=side?160:gl?240:395,c=trainCanvas(W,H),x=c.getContext('2d');
+  if(side)trainSideDraw(x,W,H,TRAIN_TXT[i]);else if(gl)trainGlassDraw(x,W,H);else trainFrontDraw(x,W,H,TRAIN_DEST[i]);
   const t=new THREE.CanvasTexture(c);t.anisotropy=4;return trainTexC[k]=t;
 }
-function trainDecalMaterial(kind,i){const k=kind+i;return trainDecalMat[k]||(trainDecalMat[k]=new THREE.MeshToonMaterial({map:trainTex(kind,i),transparent:true,gradientMap:gm}))}
+function trainDecalMaterial(kind,i){const k=kind+i;if(trainDecalMat[k])return trainDecalMat[k];const t=trainTex(kind,i);
+  return trainDecalMat[k]=kind==='g'?new THREE.MeshToonMaterial({map:t,gradientMap:gm,emissive:0x1b2a38,emissiveMap:t,emissiveIntensity:.55}):new THREE.MeshToonMaterial({map:t,transparent:true,gradientMap:gm})}
 function trainSideGeo(cl){
   if(trainSideGeoC[cl])return trainSideGeoC[cl];
   const g=new THREE.PlaneGeometry(cl,3.95);
@@ -1046,7 +1090,7 @@ function trainSideGeo(cl){
 const TRAIN_L=60,TRAIN_H=TRAIN_L/2;
 function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
   const g=new THREE.Group(),c=pick(TC),a=pick(TC.filter(x=>x!==c));
-  const nc=L>20?Math.max(2,Math.round(L/20)):1,cars=Array.from({length:nc},(_,i)=>(i-(nc-1)/2)*20.5),cl=L>20?19.5:L-.5,fz=L/2;
+  const nc=L>20?Math.max(2,Math.round(L/20)):1,cl=L>20?19.5:L-.5,csp=nc>1?(L-cl)/(nc-1):0,cars=Array.from({length:nc},(_,i)=>(i-(nc-1)/2)*csp),fz=L/2;
   cars.forEach(z=>{
     g.add(
       mesh(B(2.8,3.95,cl),M(c),0,2.02,z),
@@ -1061,7 +1105,7 @@ function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
       mesh(B(2.5,.45,cl*.86),M(0x263238),0,.25,z,false)
     );
   });
-  for(let i=0;i<nc-1;i++)g.add(mesh(B(1.85,2.4,1.25),M(0x222222),0,1.8,(i+.5-(nc-1)/2)*20.5,false));
+  for(let i=0;i<nc-1;i++)g.add(mesh(B(1.85,2.4,1.25),M(0x222222),0,1.8,(i+.5-(nc-1)/2)*csp,false));
   /* Front windshield & glowing headlights */
   g.add(
     mesh(B(2.25,1.2,.06),M(0x1a2b44),0,3.02,fz+.04,false),
@@ -1073,11 +1117,12 @@ function mkTrain(L=TRAIN_L,moving=false,withRamp=false){
   const t0=Math.random()*TRAIN_TXT.length|0;
   cars.forEach((z,ci)=>{
     const ti=(t0+ci)%TRAIN_TXT.length,sm=trainDecalMaterial('s',ti),sg=trainSideGeo(cl);
-    const r=new THREE.Mesh(sg,sm);r.position.set(1.44,2.02,z);r.rotation.y=Math.PI/2;
-    const l=new THREE.Mesh(sg,sm);l.position.set(-1.44,2.02,z);l.rotation.y=-Math.PI/2;
+    const r=new THREE.Mesh(sg,sm);r.position.set(1.455,2.02,z);r.rotation.y=Math.PI/2;
+    const l=new THREE.Mesh(sg,sm);l.position.set(-1.455,2.02,z);l.rotation.y=-Math.PI/2;
     g.add(r,l);
   });
   const fd=new THREE.Mesh(trainFrontGeo,trainDecalMaterial('f',t0%TRAIN_DEST.length));fd.position.set(0,2.02,fz+.03);g.add(fd);
+  const fg=new THREE.Mesh(trainGlassGeo,trainDecalMaterial('g',0));fg.position.set(0,3.02,fz+.1);g.add(fg);
   if(moving){
     /* Flashing warning beacon on moving trains */
     const beacon=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),new THREE.MeshBasicMaterial({color:0xff1744}));
